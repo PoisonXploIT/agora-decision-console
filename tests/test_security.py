@@ -1,6 +1,7 @@
 """Tests de la politica de red, auth local, limites y parada segura."""
 from __future__ import annotations
 
+import json
 import os
 
 import pytest
@@ -268,3 +269,48 @@ class TestClaveSinValor:
         fichas = client.get("/backends").json()["backends"]
         mock = next(f for f in fichas if f["name"] == "mock")
         assert mock["clave"] == {"origen": "ninguna", "necesaria": False}
+
+
+class TestAllowlistDeNubeDesdeLaUI:
+    """B-06 y B-07: la allowlist se puede ampliar desde la consola, con confirmacion."""
+
+    def test_sin_confirmacion_no_se_autoriza_nada(self, client):
+        r = client.post("/v1/providers/hosts", json={"host": "nube.ejemplo.test"})
+        assert r.status_code == 428
+        assert "nube.ejemplo.test" not in security.allowed_api_hosts()
+
+    def test_confirmar_un_host_valido(self, client):
+        r = client.post("/v1/providers/hosts",
+                        json={"host": "nube.ejemplo.test", "confirm": True})
+        assert r.status_code == 200
+        assert "nube.ejemplo.test" in security.allowed_api_hosts()
+        lista = client.get("/v1/providers/hosts").json()["hosts"]
+        entry = next(h for h in lista if h["host"] == "nube.ejemplo.test")
+        assert entry["origen"] == "ui"
+        assert security.validate_backend_url("https://nube.ejemplo.test/v1")
+
+    @pytest.mark.parametrize("host", [
+        "127.0.0.1", "10.0.0.5", "localhost", "mi-host.local", "servidor.internal",
+        "http://nube.ejemplo.test", "nube.ejemplo.test:443/r", "sinpunto", "..mal",
+    ])
+    def test_hosts_rechazados(self, client, host):
+        r = client.post("/v1/providers/hosts", json={"host": host, "confirm": True})
+        assert r.status_code == 422
+
+    def test_clave_de_servicio_no_autoriza_hosts(self, client, monkeypatch):
+        monkeypatch.setenv("AGORA_API_KEYS", "clave-de-servicio")
+        r = client.post("/v1/providers/hosts",
+                        json={"host": "otra.ejemplo.test", "confirm": True},
+                        headers={"Authorization": "Bearer clave-de-servicio"})
+        assert r.status_code == 403
+        assert "otra.ejemplo.test" not in security.allowed_api_hosts()
+
+    def test_el_fichero_de_hosts_queda_en_el_perfil(self, client):
+        client.post("/v1/providers/hosts",
+                    json={"host": "permiso.ejemplo.test", "confirm": True})
+        path = security.config_dir() / security.HOSTS_FILE
+        assert path.exists()
+        # Windows no aplica los permisos POSIX: el chmod(0o600) es un intento
+        # (en Linux si se comprueba). Aqui solo se verifica el contenido.
+        datos = json.loads(path.read_text(encoding="utf-8"))
+        assert "permiso.ejemplo.test" in datos["hosts"]

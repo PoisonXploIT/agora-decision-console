@@ -77,6 +77,13 @@ class ReplayBody(BaseModel):
     backend: str | None = Field(default=None, max_length=40)
 
 
+class HostBody(BaseModel):
+    """Autorizar un host de nube desde la consola (B-07)."""
+
+    host: str = Field(min_length=3, max_length=120)
+    confirm: bool = Field(default=False, description="true tras leer el aviso")
+
+
 class StopBody(BaseModel):
     confirm: bool = Field(default=False, description="true para matar el proceso")
 
@@ -378,6 +385,44 @@ def create_app() -> FastAPI:
             f["registrado"] = host in ya
             f["nombre_registrado"] = ya.get(host)
         return {"puertos": providers.puertos_por_defecto(), "detectados": encontrados}
+
+    def _hosts_activos() -> list[dict[str, str]]:
+        entorno = {h.strip().lower() for h in os.environ.get("AGORA_ALLOWED_API_HOSTS", "")
+                   .split(",") if h.strip()}
+        ui = security.hosts_ui()
+        out = []
+        for host in sorted(security.allowed_api_hosts()):
+            origen = "ui" if host in ui else ("entorno" if host in entorno else "defecto")
+            out.append({"host": host, "origen": origen})
+        return out
+
+    @app.get("/v1/providers/hosts")
+    def providers_hosts() -> dict:
+        """Hostes de nube permitidos y de donde vienen (defecto, entorno o UI)."""
+        hosts = _hosts_activos()
+        return {"count": len(hosts), "hosts": hosts}
+
+    @app.post("/v1/providers/hosts")
+    def providers_hosts_add(body: HostBody, request: Request) -> dict:
+        """Autorizar un host de nube. Sin `confirm` no se hace nada (428)."""
+        auth = request.headers.get("authorization", "")
+        bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+        if bearer and any(hmac.compare_digest(bearer, k) for k in security.api_keys()):
+            raise HTTPException(status_code=403,
+                                detail="la autorizacion de hosts se hace desde la consola, "
+                                       "no con una clave de servicio")
+        if not body.confirm:
+            raise HTTPException(status_code=428,
+                                detail="confirma el aviso: AGORA podria enviar estados a ese host")
+        try:
+            host = security.anadir_host_api(body.host)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+        from agora_serve import models as m
+
+        m._audit(f"autorizar host de nube {host} desde la consola")
+        app.state.log.info("host de nube autorizado: %s", host)
+        return {"ok": True, "host": host, "hosts": _hosts_activos()}
 
     @app.post("/models/{name}/start")
     def model_start(name: str) -> dict:
