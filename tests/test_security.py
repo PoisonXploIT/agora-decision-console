@@ -245,6 +245,29 @@ class TestReglaUnicaDeNube:
         assert _NubeFalsa.peticiones > 0
 
 
+class TestClaveDeChatDesdeEntorno:
+    """B-04: la rama 'chat' busca la clave igual que la rama 'http'."""
+
+    def test_backend_chat_de_nube_toma_la_clave_del_entorno(self, client, monkeypatch):
+        """B-04: la rama 'chat' busca la clave igual que la rama 'http'."""
+        entorno = "clave-de-entorno-del-chat"
+        pegada = "clave-pegada-en-la-config"
+        for variable in ("AGORA_API_KEY", "TYPESAFE_API_KEY", "CHAT_NUBE_API_KEY"):
+            monkeypatch.delenv(variable, raising=False)
+        monkeypatch.setenv("OPENROUTER_API_KEY", entorno)
+        monkeypatch.setenv("AGORA_ALLOWED_API_HOSTS", "openrouter.ai")
+        r = client.post("/backends", json={"name": "chat-nube", "kind": "chat",
+                                           "base_url": "https://openrouter.ai/api/v1",
+                                           "api_key": pegada})
+        assert r.status_code == 200
+        adapter = client.app.state.registry["chat-nube"]
+        assert adapter.api_key == entorno, "la env debe ir antes de la clave pegada"
+        assert pegada not in client.get("/backends").text
+        ficha = next(f for f in client.get("/backends").json()["backends"]
+                     if f["name"] == "chat-nube")
+        assert ficha["clave"] == {"origen": "entorno:OPENROUTER_API_KEY", "necesaria": True}
+
+
 class TestClaveSinValor:
     """B-05: las respuestas dicen si hay clave, nunca cual es."""
 
@@ -269,6 +292,35 @@ class TestClaveSinValor:
         fichas = client.get("/backends").json()["backends"]
         mock = next(f for f in fichas if f["name"] == "mock")
         assert mock["clave"] == {"origen": "ninguna", "necesaria": False}
+
+    def test_clave_guardada_en_el_perfil_se_declara_como_fichero(self, client, monkeypatch):
+        # Sin ninguna variable de entorno que aplique, la clave pegada en el perfil
+        # se declara como 'fichero' (B-05). Se borran las variables del entorno real
+        # para que el test no dependa de lo que tenga lanzado el usuario.
+        for variable in ("AGORA_API_KEY", "TYPESAFE_API_KEY", "NUBE_LOCAL_API_KEY",
+                        "AGORA_API_KEYS"):
+            monkeypatch.delenv(variable, raising=False)
+        monkeypatch.setenv("AGORA_ALLOWED_API_HOSTS", "nube.local.test")
+        valor = "clave-del-perfil-no-visible"
+        client.post("/backends", json={"name": "nube-local", "kind": "http",
+                                        "base_url": "https://nube.local.test",
+                                        "api_key": valor})
+        ficha = next(f for f in client.get("/backends").json()["backends"]
+                     if f["name"] == "nube-local")
+        assert ficha["clave"] == {"origen": "fichero", "necesaria": True}
+        assert valor not in client.get("/backends").text
+
+    def test_los_presets_dicen_si_su_clave_esta_presente_sin_valor(self, client, monkeypatch):
+        monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+        presetos = client.get("/v1/providers/presets").json()["presets"]
+        assert len(presetos) == 9
+        or_ = next(p for p in presetos if p["id"] == "openrouter")
+        assert or_["clave_env"] == "OPENROUTER_API_KEY" and or_["clave_presente"] is False
+        monkeypatch.setenv("OPENROUTER_API_KEY", "valor-que-no-se-muestra")
+        or_2 = next(p for p in client.get("/v1/providers/presets").json()["presets"]
+                    if p["id"] == "openrouter")
+        assert or_2["clave_presente"] is True
+        assert "valor-que-no-se-muestra" not in client.get("/v1/providers/presets").text
 
 
 class TestAllowlistDeNubeDesdeLaUI:

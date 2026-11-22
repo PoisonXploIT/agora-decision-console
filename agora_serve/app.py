@@ -276,6 +276,11 @@ def create_app() -> FastAPI:
         for candidate in (var, "AGORA_API_KEY", "TYPESAFE_API_KEY"):
             if os.environ.get(candidate, "").strip():
                 return {"origen": f"entorno:{candidate}", "necesaria": necesaria}
+        host = (urlsplit(base).netloc or "").lower()
+        for p in providers.presets():
+            if p["clave_env"] and (urlsplit(p["base_url"]).netloc or "").lower() == host:
+                if os.environ.get(p["clave_env"], "").strip():
+                    return {"origen": f"entorno:{p['clave_env']}", "necesaria": necesaria}
         return {"origen": "fichero", "necesaria": necesaria}
 
     def build(cfg: dict) -> Any:
@@ -300,6 +305,11 @@ def create_app() -> FastAPI:
                 api_key=key,
                 model=cfg.get("model") or None,
             )
+            # Un chat apuntando a un host remoto es nube, aunque el adaptador
+            # arrastre el defecto 'local' (B-04). No se toca si ya declara nube.
+            if adapter.privacy == "local" and not es_local:
+                adapter.privacy = "cloud"
+                adapter.local = False
         else:
             # LAYA local y JEV API hablan la misma API compatible TypeSafe.
             from agora_adapters import LayaAdapter
@@ -374,7 +384,9 @@ def create_app() -> FastAPI:
         out = []
         for p in providers.presets():
             host = urlsplit(p["base_url"]).netloc
-            out.append({**p, "registrado": bool(host) and host in hosts})
+            hay = bool(p["clave_env"]) and bool(os.environ.get(p["clave_env"], "").strip())
+            out.append({**p, "registrado": bool(host) and host in hosts,
+                        "clave_presente": hay})
         return {"count": len(out), "presets": out}
 
     @app.get("/v1/providers/detect")
