@@ -1,1 +1,341 @@
 /* AGORA UI - decidir (fase 2: vista correspondiente) */
+
+async function cargarPacks() {
+  const body = await jsonFetch("/v1/packs");
+  PACKS = body.packs || [];
+  const parte = $("parte").value;
+  const packs = PACKS.filter((p) => p.part === parte);
+  $("pack").innerHTML = packs
+    .map((p) => `<option value="${esc(p.name)}">${esc(p.title || p.name)}</option>`)
+    .join("");
+  renderPreguntas(packActual());
+}
+
+function packActual() {
+  const parte = $("parte").value;
+  const packs = PACKS.filter((p) => p.part === parte);
+  return packs.find((p) => p.name === $("pack").value) || packs[0];
+}
+
+function renderPreguntas(pack) {
+  const cont = $("preguntas");
+  if (!pack) {
+    cont.innerHTML = '<p class="muted">(este pack no tiene preguntas)</p>';
+    return;
+  }
+  cont.innerHTML = (pack.questions || [])
+    .map(
+      (q) => `
+    <div class="pregunta">
+      <p class="preg">${esc(q.prompt)}</p>
+      <p class="meta"><span class="tipo">${esc(q.type)}</span>${q.criteria.map(esc).join(" - ")}</p>
+    </div>`
+    )
+    .join("");
+}
+
+/* ---------------------------------------------------- pregunta desde texto */
+
+async function generarPregunta() {
+  const texto = $("nl").value.trim();
+  if (!texto) {
+    $("manual").value = "escribe una instruccion arriba";
+    return;
+  }
+  $("manual").value = "generando con el modelo local...";
+  try {
+    const d = await jsonFetch("/v1/questions/from-text", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: texto }),
+    });
+    const q = d.question || {};
+    if (!["choice", "score", "noul"].includes(q.type) || !Array.isArray(q.criteria) || !q.criteria.length) {
+      throw new Error("el LLM no devolvio una pregunta valida (type/criteria)");
+    }
+    $("manual").value = JSON.stringify(q, null, 2);
+    $("usar-manual").checked = true;
+    if (d.generado_por) {
+      $("gen-info").textContent =
+        `Generado por ${d.generado_por.model} en ${d.generado_por.url} ` +
+        `(${d.generado_por.tipo}). Los modelos de decision (LAYA / JEV) NO hacen esto: ` +
+        `solo clasifican sobre las opciones ya dadas.`;
+    }
+  } catch (e) {
+    $("manual").value = "error: " + e.message;
+    $("gen-info").textContent =
+      "No se pudo generar. Ese paso lo hace el LLM de chat, que se configura en la pesta " +
+      "Modelos (LLM traductor). Si esta apagado, levanta tu servidor local (llama.cpp :8080, " +
+      "Ollama :11434, Strata :8080) y pulsa 'Detectar LLM locales'. Los modelos de decision " +
+      "(LAYA / JEV) no pueden compilar la pregunta: solo clasifican sobre las opciones " +
+      "ya dadas. Puedes escribir el JSON a mano o usar un pack.";
+  }
+}
+
+/* ------------------------------------------- LLM traductor (chat) y preguntar */
+
+async function generarEstado() {
+  const texto = $("estado-nl").value.trim();
+  if (!texto) { $("estado-msg").textContent = "describe primero el caso"; return; }
+  $("estado-msg").textContent = "generando estado...";
+  try {
+    const d = await jsonFetch("/v1/state/from-text", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: texto }),
+    });
+    const json = JSON.stringify(d.state, null, 2);
+    $("estado").value = json;
+    $("estado-msg").textContent = `estado generado con ${Object.keys(d.state).length} claves: ${json}`;
+  } catch (e) {
+    $("estado-msg").textContent = "error: " + e.message;
+  }
+}
+
+function copiarEstado() {
+  const texto = $("estado-nl").value.trim();
+  if (!texto) { $("estado-msg").textContent = "describe primero el caso"; return; }
+  $("estado-msg").textContent = "generando...";
+  jsonFetch("/v1/state/from-text", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: texto }),
+  }).then((d) => {
+    const json = JSON.stringify(d.state, null, 2);
+    $("estado").value = json;
+    navigator.clipboard && navigator.clipboard.writeText(json);
+    $("estado-msg").textContent = "copiado al cuadro Estado y al portapapeles";
+  }).catch((e) => { $("estado-msg").textContent = "error: " + e.message; });
+}
+
+function tarjetaAsk(data) {
+  const q = data.question || {};
+  const d = data.decision || null;
+  const route = data.routing || {};
+  const quien = `<span class="badge local">${esc(route.backend || "?")}</span>`;
+  const motivo = esc(route.motivo || "") + (route.fuente ? ` [${esc(route.fuente)}]` : "");
+  const prob = d && d.probabilities ? Object.entries(d.probabilities)
+    .map(([k, v]) => `<div class="fila-prob${v === Math.max(...Object.values(d.probabilities)) ? " gana" : ""}">` +
+      `<span class="nombre">${esc(k)}</span><span class="barra"><span class="barra-fill" data-ancho="${Math.round(v * 100)}"></span></span>` +
+      `<span class="valor">${v.toFixed(3)}</span></div>`).join("") : "";
+  const extra = [];
+  if (d && d.expected != null) extra.push(`esperado <b>${d.expected.toFixed(3)}</b>`);
+  if (d && d.action) extra.push(`accion <b>${esc(d.action)}</b>`);
+  return `
+  <div class="tarjeta">
+    <h3>${esc(q.id || "pregunta")} <span class="muted">${esc(q.type || "")}</span></h3>
+    <p class="preg">${esc(q.prompt || "")}</p>
+    <p class="meta muted">criterios: ${(q.criteria || []).map(esc).join(" - ")}</p>
+    ${prob}
+    ${extra.length ? `<p class="extra">${extra.join(" &nbsp; ")}</p>` : ""}
+    <p class="meta muted">responde ${quien} - ${motivo}</p>
+    ${data.aviso ? `<p class="err">${esc(data.aviso)}</p>` : ""}
+  </div>`;
+}
+
+async function preguntar() {
+  const texto = $("nl").value.trim();
+  if (!texto) { $("ask-info").textContent = "escribe una pregunta arriba"; return; }
+  let estado;
+  try { estado = JSON.parse($("estado").value || "{}"); }
+  catch (e) { $("tarjetas").innerHTML = `<p class="err">estado no es JSON: ${esc(e.message)}</p>`; return; }
+  $("tarjetas").innerHTML = '<p class="vacio">Compilando la pregunta tipada...</p>';
+  $("salida-estado").textContent = "preguntando";
+  try {
+    const d = await jsonFetch("/v1/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: texto,
+        state: estado,
+        mode: $("ask-todos").checked ? "all" : "auto",
+      }),
+    });
+    $("manual").value = JSON.stringify(d.question, null, 2);
+    $("usar-manual").checked = true;
+    if (d.decision) {
+      $("tarjetas").innerHTML = tarjetaAsk(d);
+      aplicarAnchos($("tarjetas"));
+      $("traza").textContent = JSON.stringify(d.decision.trace, null, 2);
+    } else {
+      const cols = (d.decisions || []).map((dec) => compColumna(dec.trace.backend, dec, null)).join("");
+      $("tarjetas").innerHTML = `<div class="cmp"><h3>${esc(d.question.id)} <span class="muted">${esc(d.question.prompt)}</span></h3>` +
+        `<div class="cols">${cols}</div>` +
+        `<p class="acuerdo">acuerdo: <span class="${d.acuerdo_argmax ? "si" : "no"}">${d.acuerdo_argmax ? "si (" + esc(d.acuerdo_argmax) + ")" : "no"}</span></p>` +
+        Object.entries(d.avisos || {}).filter(([, v]) => v)
+          .map(([k, v]) => `<p class="err">${esc(k)}: ${esc(v)}</p>`).join("");
+      aplicarAnchos($("tarjetas"));
+      $("traza").textContent = JSON.stringify(d.routing, null, 2);
+    }
+    const cb = d.compiled_by || {};
+    $("ask-info").textContent = `Compilada por ${cb.model || "(auto)"} en ${cb.url} (${cb.vivo ? "vivo" : "NO vivo"}). ` +
+      "El modelo de decision no inventa la pregunta: solo responde sobre los criterios dados.";
+    $("salida-estado").textContent = "listo";
+  } catch (e) {
+    $("tarjetas").innerHTML = `<p class="err">error: ${esc(e.message)}</p>`;
+    $("salida-estado").textContent = "error";
+    $("salida-estado").className = "err";
+  }
+}
+
+/* ------------------------------------------------------------ render */
+
+function tarjeta(decision, pregunta) {
+  const probs = decision.probabilities || {};
+  const max = Math.max(...Object.values(probs), 0);
+  const filas = Object.entries(probs)
+    .map(([k, v]) => {
+      const pct = Math.round(v * 100);
+      const gana = v === max ? " gana" : "";
+      return `
+      <div class="fila-prob${gana}">
+        <span class="nombre">${esc(k)}</span>
+        <span class="barra"><span class="barra-fill" data-ancho="${pct}"></span></span>
+        <span class="valor">${v.toFixed(3)}</span>
+      </div>`;
+    })
+    .join("");
+  const extra = [];
+  if (decision.expected != null) extra.push(`esperado <b>${decision.expected.toFixed(3)}</b>`);
+  if (decision.action != null) extra.push(`accion <b>${esc(decision.action)}</b>`);
+  return `
+  <div class="tarjeta">
+    <h3>${esc(decision.question_id)}</h3>
+    <p class="preg">${esc(pregunta ? pregunta.prompt : "")}</p>
+    ${filas}
+    ${extra.length ? `<p class="extra">${extra.join(" &nbsp; ")}</p>` : ""}
+  </div>`;
+}
+
+function compColumna(nombre, decision, error) {
+  if (error) {
+    return `<div class="col"><h4>${esc(nombre)}</h4><p class="err">${esc(error)}</p></div>`;
+  }
+  const probs = decision.probabilities || {};
+  const max = Math.max(...Object.values(probs), 0);
+  const filas = Object.entries(probs)
+    .map(([k, v]) => {
+      const pct = Math.round(v * 100);
+      const gana = v === max ? " gana" : "";
+      return `
+      <div class="fila-prob${gana}">
+        <span class="nombre">${esc(k)}</span>
+        <span class="barra"><span class="barra-fill" data-ancho="${pct}"></span></span>
+        <span class="valor">${v.toFixed(3)}</span>
+      </div>`;
+    })
+    .join("");
+  const ms = decision.trace && decision.trace.latency_ms != null ? Math.round(decision.trace.latency_ms) + " ms" : "";
+  return `<div class="col"><h4>${esc(nombre)}</h4>${filas}<p class="meta muted">${ms}</p></div>`;
+}
+
+function comparacion(pregunta, entradas) {
+  const ganadores = entradas.filter((e) => e.decision).map((e) => argmaxDe(e.decision.probabilities));
+  const acuerdo = new Set(ganadores).size === 1 && ganadores.length > 1;
+  return `
+  <div class="cmp">
+    <h3>${esc(pregunta.id)} <span class="muted">${esc(pregunta.prompt)}</span></h3>
+    <div class="cols">${entradas.map((e) => compColumna(e.nombre, e.decision, e.error)).join("")}</div>
+    <p class="acuerdo">acuerdo entre backends: <span class="${acuerdo ? "si" : "no"}">${acuerdo ? "si" : "no"}</span></p>
+  </div>`;
+}
+
+function preguntasActivas() {
+  if ($("usar-manual").checked) {
+    const q = JSON.parse($("manual").value);
+    return [q];
+  }
+  const pack = packActual();
+  return pack ? pack.questions || [] : [];
+}
+
+async function decidir() {
+  const salida = $("salida-estado");
+  salida.textContent = "";
+  let estado;
+  try {
+    estado = JSON.parse($("estado").value || "{}");
+  } catch (e) {
+    $("traza").textContent = "estado no es JSON valido: " + e.message;
+    salida.textContent = "estado invalido";
+    salida.className = "err";
+    return;
+  }
+  let preguntas;
+  try {
+    preguntas = preguntasActivas();
+  } catch (e) {
+    $("tarjetas").innerHTML = `<p class="err">pregunta manual no es JSON valido: ${esc(e.message)}</p>`;
+    return;
+  }
+  if (!preguntas.length) {
+    $("tarjetas").innerHTML = '<p class="vacio">sin preguntas que decidir</p>';
+    return;
+  }
+
+  const comparar = $("comparar").checked;
+  const backend = $("backend").value;
+  $("tarjetas").innerHTML = '<p class="vacio">Pensando...</p>';
+  salida.textContent = comparar ? "comparando backends" : "consultando " + backend;
+  salida.className = "muted";
+
+  try {
+    const bloques = [];
+    const filasMatriz = [];
+    let ultimaTraza = null;
+    ABORTAR_CMP = false;
+    $("cancelar-cmp").classList.toggle("hidden", !comparar);
+    for (const q of preguntas) {
+      if (comparar) {
+        const entradas = [];
+        const candidatos = BACKENDS.filter((b) => b.kind !== "chat");
+        let i = 0;
+        for (const b of candidatos) {
+          if (ABORTAR_CMP) break;
+          i += 1;
+          salida.textContent = `comparando ${i}/${candidatos.length}: ${b.name}`;
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 15000);
+            const d = await jsonFetch("/v1/decide", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: ctrl.signal,
+              body: JSON.stringify({ question: q, state: estado, backend: b.name }),
+            });
+            clearTimeout(timer);
+            entradas.push({ nombre: b.name, decision: d });
+            ultimaTraza = d.trace;
+          } catch (e) {
+            const msg = e.name === "AbortError" ? "timeout 15 s" : String(e.message || e);
+            entradas.push({ nombre: b.name, error: msg });
+          }
+        }
+        if (ABORTAR_CMP) {
+          bloques.push(`<p class="err">comparacion cancelada (${entradas.length}/${candidatos.length} backends)</p>`);
+          break;
+        }
+        filasMatriz.push({ q, entradas });
+        bloques.push(comparacion(q, entradas));
+      } else {
+        const d = await jsonFetch("/v1/decide", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: q, state: estado, backend }),
+        });
+        bloques.push(tarjeta(d, q));
+        ultimaTraza = d.trace;
+      }
+    }
+    $("tarjetas").innerHTML = bloques.join("") + (comparar ? tablaMatriz(filasMatriz) : "");
+    aplicarAnchos($("tarjetas"));
+    $("traza").textContent = JSON.stringify(ultimaTraza, null, 2);
+    salida.textContent = ABORTAR_CMP ? "comparacion cancelada" : "listo";
+  } catch (e) {
+    $("tarjetas").innerHTML = `<p class="err">error: ${esc(e.message || e)}</p>`;
+    salida.textContent = "error";
+    salida.className = "err";
+  }
+}
+
+/* ------------------------------------------------------------ informe pdf */
