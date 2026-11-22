@@ -84,6 +84,15 @@ function esc(s) {
   return d.innerHTML;
 }
 
+/* Las barras se ajustan por CSSOM (data-ancho): la CSP prohíbe el estilo inline */
+function aplicarAnchos(root) {
+  if (!root) return;
+  root.querySelectorAll(".barra-fill").forEach((el) => {
+    el.style.width = (Number(el.dataset.ancho) || 0) + "%";
+  });
+}
+
+
 function chip(id, texto, estado) {
   const el = $(id);
   if (!el) return;
@@ -459,7 +468,7 @@ function tarjetaAsk(data) {
   const motivo = esc(route.motivo || "") + (route.fuente ? ` [${esc(route.fuente)}]` : "");
   const prob = d && d.probabilities ? Object.entries(d.probabilities)
     .map(([k, v]) => `<div class="fila-prob${v === Math.max(...Object.values(d.probabilities)) ? " gana" : ""}">` +
-      `<span class="nombre">${esc(k)}</span><span class="barra"><span style="width:${Math.round(v * 100)}%"></span></span>` +
+      `<span class="nombre">${esc(k)}</span><span class="barra"><span class="barra-fill" data-ancho="${Math.round(v * 100)}"></span></span>` +
       `<span class="valor">${v.toFixed(3)}</span></div>`).join("") : "";
   const extra = [];
   if (d && d.expected != null) extra.push(`esperado <b>${d.expected.toFixed(3)}</b>`);
@@ -498,6 +507,7 @@ async function preguntar() {
     $("usar-manual").checked = true;
     if (d.decision) {
       $("tarjetas").innerHTML = tarjetaAsk(d);
+      aplicarAnchos($("tarjetas"));
       $("traza").textContent = JSON.stringify(d.decision.trace, null, 2);
     } else {
       const cols = (d.decisions || []).map((dec) => compColumna(dec.trace.backend, dec, null)).join("");
@@ -506,6 +516,7 @@ async function preguntar() {
         `<p class="acuerdo">acuerdo: <span class="${d.acuerdo_argmax ? "si" : "no"}">${d.acuerdo_argmax ? "si (" + esc(d.acuerdo_argmax) + ")" : "no"}</span></p>` +
         Object.entries(d.avisos || {}).filter(([, v]) => v)
           .map(([k, v]) => `<p class="err">${esc(k)}: ${esc(v)}</p>`).join("");
+      aplicarAnchos($("tarjetas"));
       $("traza").textContent = JSON.stringify(d.routing, null, 2);
     }
     const cb = d.compiled_by || {};
@@ -531,7 +542,7 @@ function tarjeta(decision, pregunta) {
       return `
       <div class="fila-prob${gana}">
         <span class="nombre">${esc(k)}</span>
-        <span class="barra"><span style="width:${pct}%"></span></span>
+        <span class="barra"><span class="barra-fill" data-ancho="${pct}"></span></span>
         <span class="valor">${v.toFixed(3)}</span>
       </div>`;
     })
@@ -561,7 +572,7 @@ function compColumna(nombre, decision, error) {
       return `
       <div class="fila-prob${gana}">
         <span class="nombre">${esc(k)}</span>
-        <span class="barra"><span style="width:${pct}%"></span></span>
+        <span class="barra"><span class="barra-fill" data-ancho="${pct}"></span></span>
         <span class="valor">${v.toFixed(3)}</span>
       </div>`;
     })
@@ -677,6 +688,7 @@ async function decidir() {
       }
     }
     $("tarjetas").innerHTML = bloques.join("") + (comparar ? tablaMatriz(filasMatriz) : "");
+    aplicarAnchos($("tarjetas"));
     $("traza").textContent = JSON.stringify(ultimaTraza, null, 2);
     salida.textContent = ABORTAR_CMP ? "comparacion cancelada" : "listo";
   } catch (e) {
