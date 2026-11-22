@@ -27,8 +27,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from agora_adapters.chat import completions_url, models_url
+from agora_serve import providers
 
 DEFAULT_BASE = "http://127.0.0.1:8099"
 DEFAULT_TIMEOUT = 180.0
@@ -62,28 +64,45 @@ def load() -> dict[str, Any]:
         timeout = float(cfg.get("timeout") or os.environ.get("AGORA_CHAT_TIMEOUT") or DEFAULT_TIMEOUT)
     except Exception:  # noqa: BLE001
         timeout = DEFAULT_TIMEOUT
+    base = base.rstrip("/")
+    local = "127.0.0.1" in base or "localhost" in base
     return {
-        "base_url": base.rstrip("/"),
+        "base_url": base,
         "model": (cfg.get("model") or os.environ.get("AGORA_CHAT_MODEL") or "").strip(),
         "timeout": timeout,
         "url": completions_url(base),
+        "backend": (cfg.get("backend") or "").strip().lower(),
+        "privacidad": cfg.get("privacidad") or ("local" if local else "nube"),
     }
 
 
-def save(base_url: str, model: str | None = None, timeout: float | None = None) -> dict[str, Any]:
+def save(base_url: str | None = None, model: str | None = None, timeout: float | None = None,
+         backend: str | None = None, privacidad: str | None = None) -> dict[str, Any]:
+    """Guarda quien traduce. Dos modos (B-09):
+
+    - por URL:  {"base_url": "http://127.0.0.1:8080", "model": ...}
+    - por backend registrado: {"backend": "laya-chat"} + su URL y modelo
+
+    La clave NUNCA se escribe aqui: se busca en el entorno al usarla.
+    """
+    backend = (backend or "").strip().lower()
     base = (base_url or "").strip()
-    if not base:
-        raise ValueError("base_url requerida")
-    if not base.startswith(("http://", "https://")):
+    if not base and not backend:
+        raise ValueError("hace falta base_url o un backend ya registrado")
+    if base and not base.startswith(("http://", "https://")):
         raise ValueError("base_url debe empezar por http:// o https://")
     if base.endswith("/chat/completions"):
         base = base[: -len("/chat/completions")]
     if base.endswith("/v1"):
         base = base[:-3]
+    base = base.rstrip("/")
+    local = "127.0.0.1" in base or "localhost" in base
     cfg = {
-        "base_url": base.rstrip("/"),
+        "base_url": base,
         "model": (model or "").strip(),
         "timeout": float(timeout) if timeout else DEFAULT_TIMEOUT,
+        "backend": backend,
+        "privacidad": (privacidad or ("local" if local else "nube")).lower(),
     }
     p = config_path()
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -95,6 +114,23 @@ def save(base_url: str, model: str | None = None, timeout: float | None = None) 
         pass
     tmp.replace(p)
     return {**cfg, "url": completions_url(cfg["base_url"])}
+
+
+def clave_traductor() -> str:
+    """Clave del traductor si es de nube. Solo del entorno; nunca del fichero.
+
+    Orden: la variable del preset cuyo host coincide, y AGORA_CHAT_KEY.
+    """
+    base = load()["base_url"]
+    if not base or "127.0.0.1" in base or "localhost" in base:
+        return ""
+    host = (urlsplit(base).netloc or "").lower()
+    for p in providers.presets():
+        if p["clave_env"] and (urlsplit(p["base_url"]).netloc or "").lower() == host:
+            valor = os.environ.get(p["clave_env"], "").strip()
+            if valor:
+                return valor
+    return os.environ.get("AGORA_CHAT_KEY", "").strip()
 
 
 def list_models(base_url: str | None = None, timeout: float = 8.0) -> list[str]:

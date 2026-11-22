@@ -95,8 +95,10 @@ class FromTextBody(BaseModel):
 
 
 class ChatConfigBody(BaseModel):
-    base_url: str = Field(min_length=4, max_length=500,
-                          description="http://127.0.0.1:8080 (base, sin /v1/chat/completions)")
+    base_url: str | None = Field(default=None, min_length=4, max_length=500,
+                                 description="http://127.0.0.1:8080 (base, sin /v1/chat/completions)")
+    backend: str | None = Field(default=None, max_length=40,
+                                description="nombre de un backend ya registrado (B-09)")
     model: str | None = Field(default=None, max_length=128)
     timeout: float | None = Field(default=None, ge=1, le=600)
 
@@ -577,8 +579,25 @@ def create_app() -> FastAPI:
         """Configura el LLM de chat desde la UI (se persiste en ~/.agora/chat.json)."""
         from agora_serve import chat_config
 
+        nombre = (body.backend or "").strip().lower()
+        base = body.base_url
+        privacidad = None
+        if nombre:
+            if nombre not in registry:
+                raise HTTPException(status_code=404,
+                                    detail=f"backend desconocido: {nombre!r}")
+            ficha = registry[nombre].info()
+            if ficha.kind != "chat":
+                raise HTTPException(status_code=422,
+                                    detail="el traductor debe ser un backend de chat "
+                                           "(compatible con OpenAI)")
+            base = ficha.base_url or base
+            privacidad = ficha.privacy
+        if not base:
+            raise HTTPException(status_code=422, detail="hace falta base_url o un backend")
         try:
-            cfg = chat_config.save(body.base_url, body.model, body.timeout)
+            cfg = chat_config.save(base, body.model, body.timeout,
+                                   backend=nombre, privacidad=privacidad)
         except Exception as e:  # noqa: BLE001
             raise HTTPException(status_code=422, detail=str(e)) from e
         app.state.log.info("chat config -> %s model=%s", cfg["url"], cfg["model"] or "(auto)")

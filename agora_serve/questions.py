@@ -77,6 +77,8 @@ def chat_info() -> dict:
         "tipo": "LLM de chat (instruct)",
         "url": cfg["url"],
         "model": _model(),
+        "backend": cfg.get("backend") or None,
+        "privacidad": cfg.get("privacidad", "local"),
         "vivo": chat_config.probe(cfg["base_url"]),
     }
 
@@ -126,6 +128,9 @@ def _post_chat(messages: list[dict], model: str) -> str:
         headers={"Content-Type": "application/json"},
         method="POST",
     )
+    clave = chat_config.clave_traductor()  # B-09: un traductor de nube necesita su clave
+    if clave:
+        req.add_header("Authorization", "Bearer " + clave)
     try:
         with urllib.request.urlopen(req, timeout=_timeout()) as r:
             data = json.loads(r.read())
