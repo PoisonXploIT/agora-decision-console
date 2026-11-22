@@ -1,5 +1,28 @@
 /* AGORA UI - util (fase 2: vista correspondiente) */
 
+/* Tema (A3-09): se aplica antes de pintar. Ciclo claro, oscuro, sistema. */
+const TEMAS = ["claro", "oscuro", "sistema"];
+
+function temaGuardado() {
+  const t = localStorage.getItem("agora-tema");
+  return TEMAS.includes(t) ? t : "sistema";
+}
+
+function aplicarTema(t) {
+  if (!TEMAS.includes(t)) t = "sistema";
+  localStorage.setItem("agora-tema", t);
+  if (t === "sistema") document.documentElement.removeAttribute("data-tema");
+  else document.documentElement.setAttribute("data-tema", t);
+  const b = document.getElementById("chip-tema");
+  if (b) b.textContent = t === "claro" ? "Claro" : t === "oscuro" ? "Oscuro" : "Sistema";
+}
+
+aplicarTema(temaGuardado());
+const botonTema = document.getElementById("chip-tema");
+if (botonTema) {
+  botonTema.addEventListener("click", () => aplicarTema(TEMAS[(TEMAS.indexOf(temaGuardado()) + 1) % TEMAS.length]));
+}
+
 function esc(s) {
   const d = document.createElement("div");
   d.textContent = String(s);

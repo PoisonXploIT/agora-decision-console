@@ -6,6 +6,7 @@
 */
 
 :root {
+  color-scheme: dark;
   /* Color del tema oscuro */
   --fondo: #0d1117;
   --superficie: #151b23;
@@ -47,6 +48,7 @@
 }
 
 [data-tema="claro"] {
+  color-scheme: light;
   --fondo: #f4f6f8;
   --superficie: #ffffff;
   --superficie-2: #eef2f6;
@@ -68,6 +70,7 @@
 
 @media (prefers-color-scheme: light) {
   :root:not([data-tema="oscuro"]) {
+    color-scheme: light;
     --fondo: #f4f6f8;
     --superficie: #ffffff;
     --superficie-2: #eef2f6;
