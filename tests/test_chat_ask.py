@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from agora_adapters.chat import ChatAdapter, completions_url, models_url
+from agora_adapters.chat import AdapterError, ChatAdapter, completions_url, models_url
 from agora_core.schemas import DecisionRequest, Question
 from agora_serve import chat_config, questions
 from agora_serve.app import create_app
@@ -77,7 +77,7 @@ def test_chat_adapter_prosa_fallback():
 
 def test_chat_adapter_incompatible_rompe_el_contrato():
     ad = _FakeChat("no se")
-    with pytest.raises(Exception):
+    with pytest.raises(AdapterError):
         ad.decide(DecisionRequest(state={}, question=_pregunta(), backend="fake"))
 
 
