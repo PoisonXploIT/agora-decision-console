@@ -159,6 +159,18 @@ def _env_key(name: str, base_url: str = "") -> str:
     return ""
 
 
+def _preset_clave_env(base_url: str) -> str:
+    """Clave del preset cuyo host coincide con la base_url (B-04).
+
+    Solo lee la variable de entorno nombrada; nunca escribe valores.
+    """
+    host = (urlsplit(base_url).netloc or "").lower()
+    for p in providers.presets():
+        if p["clave_env"] and (urlsplit(p["base_url"]).netloc or "").lower() == host:
+            return os.environ.get(p["clave_env"], "").strip()
+    return ""
+
+
 def _local_key() -> str:
     """Clave de LAYA: env LAYA_API_KEY o el fichero de entorno del servidor local."""
     key = os.environ.get("LAYA_API_KEY", "").strip()
@@ -237,6 +249,26 @@ def create_app() -> FastAPI:
     registry: dict[str, Any] = {"mock": MockAdapter()}
     from agora_serve import store
 
+    # B-05: de donde viene la clave de cada backend. Nunca se guarda el valor.
+    clave_origen: dict[str, dict[str, Any]] = {}
+
+    def _origen_clave(name: str, cfg: dict, adapter: Any) -> dict[str, Any]:
+        """Origen de la clave (entorno:<VAR> | fichero | ninguna) sin exponerla."""
+        key = getattr(adapter, "api_key", "") or ""
+        necesaria = adapter.info().privacy == "cloud"
+        if not key:
+            return {"origen": "ninguna", "necesaria": necesaria}
+        base = str(cfg.get("base_url") or "")
+        if "127.0.0.1" in base or "localhost" in base:
+            var = "LAYA_API_KEY" if os.environ.get("LAYA_API_KEY", "").strip() else ""
+            return {"origen": f"entorno:{var}" if var else "fichero",
+                    "necesaria": necesaria}
+        var = (name or "").upper().replace("-", "_").replace(".", "_") + "_API_KEY"
+        for candidate in (var, "AGORA_API_KEY", "TYPESAFE_API_KEY"):
+            if os.environ.get(candidate, "").strip():
+                return {"origen": f"entorno:{candidate}", "necesaria": necesaria}
+        return {"origen": "fichero", "necesaria": necesaria}
+
     def build(cfg: dict) -> Any:
         """Crea un adaptador a partir de una config {name,kind,base_url,api_key,model}."""
         kind = str(cfg.get("kind") or "http").strip().lower()
@@ -248,9 +280,15 @@ def create_app() -> FastAPI:
             # Strata, vLLM) respondiendo preguntas tipadas.
             from agora_adapters.chat import ChatAdapter
 
+            base = cfg.get("base_url") or "http://127.0.0.1:8080"
+            es_local = "127.0.0.1" in base or "localhost" in base
+            # B-04: un chat de nube busca la clave igual que la rama http:
+            # entorno, luego la variable del preset por host, y al final la config.
+            key = None if es_local else (_env_key(name, base) or _preset_clave_env(base)
+                                        or cfg.get("api_key") or None)
             adapter = ChatAdapter(
-                base_url=cfg.get("base_url") or "http://127.0.0.1:8080",
-                api_key=cfg.get("api_key") or None,
+                base_url=base,
+                api_key=key,
                 model=cfg.get("model") or None,
             )
         else:
@@ -272,6 +310,7 @@ def create_app() -> FastAPI:
             )
         if name:
             adapter.name = name
+        clave_origen[name] = _origen_clave(name, cfg, adapter)
         return adapter
 
     # 1) Backends persistidos (los que se configuraron en la UI).
@@ -372,9 +411,12 @@ def create_app() -> FastAPI:
 
     @app.get("/backends")
     def backends() -> dict:
-        return {
-            "backends": [registry[n].info().model_dump() for n in registry]
-        }
+        out = []
+        for n in registry:
+            ficha = registry[n].info().model_dump()
+            ficha["clave"] = clave_origen.get(n) or _origen_clave(n, {}, registry[n])
+            out.append(ficha)
+        return {"backends": out}
 
     @app.post("/backends")
     def add_backend(cfg: BackendConfig) -> dict:

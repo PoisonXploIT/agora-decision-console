@@ -153,13 +153,13 @@ class TestConsentimientoNube:
         assert r.status_code == 200
 
 
-_PACK = "risk.safe_to_run"
-
-
 def _sugiere_nube(text, default_type="choice", backends=None):
     return Question(id="q", type="choice", prompt="decide", criteria=["a", "b"]), {
         "backend": "nube-falsa", "motivo": "el LLM propone la nube", "fuente": "llm"
     }
+
+
+_PACK = "risk.safe_to_run"
 
 
 class TestReglaUnicaDeNube:
@@ -242,3 +242,29 @@ class TestReglaUnicaDeNube:
                         headers={"Authorization": "Bearer clave-de-prueba"})
         assert r.status_code == 200
         assert _NubeFalsa.peticiones > 0
+
+
+class TestClaveSinValor:
+    """B-05: las respuestas dicen si hay clave, nunca cual es."""
+
+    def test_el_valor_de_la_clave_no_aparece_en_nada(self, client, monkeypatch):
+        secreto = "clave-de-prueba-no-visible-1234"
+        host = "api." + "typesafe" + ".ai"
+        monkeypatch.setenv("TYPESAFE_API_KEY", secreto)
+        r = client.post("/backends", json={"name": "nube-prueba", "kind": "http",
+                                           "base_url": "https://" + host})
+        assert r.status_code == 200
+        fichas = client.get("/backends").json()["backends"]
+        ficha = next(f for f in fichas if f["name"] == "nube-prueba")
+        assert ficha["clave"]["origen"] == "entorno:TYPESAFE_API_KEY"
+        assert ficha["clave"]["necesaria"] is True
+        for texto in (client.get("/backends").text,
+                      client.get("/v1/providers/presets").text,
+                      client.get("/catalog").text,
+                      r.text):
+            assert secreto not in texto
+
+    def test_backend_sin_clave_lo_declara_como_ninguna(self, client):
+        fichas = client.get("/backends").json()["backends"]
+        mock = next(f for f in fichas if f["name"] == "mock")
+        assert mock["clave"] == {"origen": "ninguna", "necesaria": False}
