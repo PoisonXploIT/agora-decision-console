@@ -212,13 +212,28 @@ def test_ask_sin_backends_no_toca_la_nube(client_sin_laya, monkeypatch):
     assert "nube" in body["routing"]["motivo"]
 
 
-def test_ask_con_backends_explicitos_si_usa_la_nube(client_sin_laya, monkeypatch):
+def test_ask_con_nube_explicita_y_consentimiento_usa_la_nube(client_sin_laya, monkeypatch):
     _NubeFalsa.peticiones = 0
     monkeypatch.setattr(chat, "ChatAdapter", _NubeFalsa)
     client_sin_laya.post("/backends", json={"name": "nube-falsa", "kind": "chat",
                                             "base_url": "http://127.0.0.1:9999"})
     monkeypatch.setattr(questions, "compile_question", _sugiere_nube("nube-falsa"))
     body = client_sin_laya.post("/v1/ask", json={"text": "decide",
-                                         "backends": ["nube-falsa"]}).json()
+                                         "backends": ["nube-falsa"]},
+                                         headers={"X-AGORA-Cloud-OK": "1"}).json()
     assert body["routing"]["backend"] == "nube-falsa"
     assert _NubeFalsa.peticiones == 1
+
+
+def test_ask_con_nube_explicita_sin_consentimiento_y_sin_estado_da_428(client_sin_laya, monkeypatch):
+    """D-01: la nube explicita se consiente siempre, no solo cuando hay estado."""
+    _NubeFalsa.peticiones = 0
+    monkeypatch.setattr(chat, "ChatAdapter", _NubeFalsa)
+    client_sin_laya.post("/backends", json={"name": "nube-falsa", "kind": "chat",
+                                            "base_url": "http://127.0.0.1:9999"})
+    monkeypatch.setattr(questions, "compile_question", _sugiere_nube("nube-falsa"))
+    r = client_sin_laya.post("/v1/ask", json={"text": "decide",
+                                            "backends": ["nube-falsa"]})
+    assert r.status_code == 428
+    assert "nube" in r.json()["detail"]
+    assert _NubeFalsa.peticiones == 0

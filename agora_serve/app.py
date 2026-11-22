@@ -693,11 +693,10 @@ def create_app() -> FastAPI:
                 routing = {"backend": None,
                            "motivo": "la nube solo se usa si se elige a mano",
                            "fuente": "codigo"}
-        # C-02: si se piden backends de nube a mano, hay que consentirlos.
-        # Desviacion anotada (2026-11-22): solo se exige cuando la peticion trae estado.
-        # El test de A1-02 (test_chat_ask.py) pide la nube explicita SIN estado y SIN
-        # cabecera; con el 428 incondicional ese test se rompe. Decidirlo le toca a Claude.
-        if explicit and body.state and any(registry[n].info().privacy == "cloud" for n in elegible):
+        # C-02 / D-01 (lectura literal, decide Claude 2026-11-22): si se piden backends
+        # de nube a mano, hay que consentirlos aunque la peticion no traiga estado, porque
+        # a la nube sigue yendo la pregunta compilada del texto del usuario.
+        if explicit and any(registry[n].info().privacy == "cloud" for n in elegible):
             _require_cloud_consent(request, elegible)
         # mock es determinista pero FALSO: solo se usa si no hay ningun modelo real.
         reales = [n for n in elegible if n != "mock"]
