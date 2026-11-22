@@ -1,5 +1,31 @@
 /* AGORA UI - informe (fase 2: vista correspondiente) */
 
+/* El informe PDF es binario: no pasa por jsonFetch. Gestiona el 428 de nube (C-05). */
+async function fetchInforme(body) {
+  const cabecera = { "Content-Type": "application/json" };
+  if (sessionStorage.getItem("agora-nube-ok") === "1") {
+    cabecera["X-AGORA-Cloud-OK"] = "1";
+  }
+  const r = await fetch(API + "/v1/report", {
+    method: "POST", headers: cabecera, body: JSON.stringify(body),
+  });
+  if (r.status !== 428) return r;
+  let detail = "";
+  try {
+    const j = await r.json();
+    detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail ?? j);
+  } catch (e) { /* texto plano */ }
+  const ok = await confirmAction("El informe incluiria un backend de nube", detail + ". ¿Continuar?");
+  if (!ok) return null;
+  sessionStorage.setItem("agora-nube-ok", "1");
+  return fetch(API + "/v1/report", {
+    method: "POST",
+    headers: { ...cabecera, "X-AGORA-Cloud-OK": "1" },
+    body: JSON.stringify(body),
+  });
+}
+
+
 async function informePdf() {
   const salida = $("salida-estado");
   let estado;
@@ -38,11 +64,12 @@ async function informePdf() {
   salida.textContent = "generando informe...";
   salida.className = "muted";
   try {
-    const r = await fetch(API + "/v1/report", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const r = await fetchInforme(body);
+    if (!r) {
+      salida.textContent = "Informe cancelado: incluye un backend de nube";
+      salida.className = "err";
+      return;
+    }
     if (!r.ok) throw new Error(await r.text());
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
@@ -125,9 +152,11 @@ async function descargarInforme() {
   const body = { pack, backends, title: "Informe: " + pack };
   $("rep-preview").textContent = "generando PDF...";
   try {
-    const r = await fetch(API + "/v1/report", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-    });
+    const r = await fetchInforme(body);
+    if (!r) {
+      $("rep-preview").textContent = "Informe cancelado: incluye un backend de nube";
+      return;
+    }
     if (!r.ok) throw new Error(await r.text());
     const blob = await r.blob();
     const a = document.createElement("a");
