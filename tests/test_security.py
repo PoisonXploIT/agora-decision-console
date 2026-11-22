@@ -245,6 +245,45 @@ class TestReglaUnicaDeNube:
         assert _NubeFalsa.peticiones > 0
 
 
+class TestChatLocalCuentaPorDefecto:
+    """D-02: un chat local es un decisor valido; un chat remoto queda fuera por nube."""
+
+    def test_pack_sin_backends_usa_el_chat_local_y_no_el_remoto(self, client, monkeypatch):
+        class _ChatLocalFalso(chat.ChatAdapter):
+            def _post(self, messages):
+                return '{"probabilities": [0.6, 0.4]}'
+
+        monkeypatch.setattr(chat, "ChatAdapter", _ChatLocalFalso)
+        monkeypatch.setenv("AGORA_ALLOWED_API_HOSTS", "openrouter.ai")
+        r_local = client.post("/backends", json={"name": "chat-local-falso", "kind": "chat",
+                                                 "base_url": "http://127.0.0.1:9997"})
+        assert r_local.status_code == 200
+        assert r_local.json()["backend"]["privacy"] == "local"
+        r_remoto = client.post("/backends", json={"name": "chat-remoto", "kind": "chat",
+                                                  "base_url": "https://openrouter.ai/api/v1"})
+        assert r_remoto.status_code == 200
+        assert r_remoto.json()["backend"]["privacy"] == "cloud"
+        r = client.post("/v1/decide/pack", json={"pack": _PACK, "state": {"x": 1}})
+        assert r.status_code == 200
+        usados = r.json()["backends"]
+        assert "chat-local-falso" in usados, "D-02: un chat local debe contar por defecto"
+        assert "chat-remoto" not in usados, "un chat remoto es nube: no entra por defecto"
+
+    def test_decide_puede_usar_un_chat_local_sin_backends_explicitos(self, client, monkeypatch):
+        """D-02: `compare` sin backends incluye el chat local registrado."""
+        class _ChatLocalFalso(chat.ChatAdapter):
+            def _post(self, messages):
+                return '{"probabilities": [0.5, 0.5]}'
+
+        monkeypatch.setattr(chat, "ChatAdapter", _ChatLocalFalso)
+        r = client.post("/backends", json={"name": "chat-local-2", "kind": "chat",
+                                           "base_url": "http://127.0.0.1:9996"})
+        assert r.status_code == 200
+        r = client.post("/v1/decide/compare", json={"question": _pregunta, "state": {"x": 1}})
+        assert r.status_code == 200
+        assert "chat-local-2" in r.json()["results"]
+
+
 class TestClaveDeChatDesdeEntorno:
     """B-04: la rama 'chat' busca la clave igual que la rama 'http'."""
 

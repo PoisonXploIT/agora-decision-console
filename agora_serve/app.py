@@ -896,17 +896,17 @@ def create_app() -> FastAPI:
         )
 
     def _resolve_backends(pedidos: list[str] | None) -> list[str]:
-        """Backends a usar. Sin lista explicita, solo locales y no chat (D2).
+        """Backends a usar. Sin lista explicita, solo locales (D2).
+
+        D-02: los backends `chat` locales vuelven a contar por defecto. El chat que
+        habia que excluir era el traductor del :8099, que ya no existe; un chat local
+        (p. ej. qwen-local) es un decisor legitimo y un chat remoto cae fuera por ser
+        nube (27df5ff).
 
         Con lista explicita, se conservan los pedidos que existen, en minusculas.
-        No cambia ninguna ruta todavia: C-02 la usa.
         """
         if not pedidos:
-            return [
-                n for n in registry
-                if registry[n].info().privacy != "cloud"
-                and registry[n].info().kind != "chat"
-            ]
+            return [n for n in registry if registry[n].info().privacy != "cloud"]
         return [n for n in (p.lower() for p in pedidos) if n in registry]
 
     def _require_cloud_consent(request: Request, names: list[str]) -> None:
