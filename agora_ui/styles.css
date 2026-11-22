@@ -69,14 +69,14 @@ body {
 @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
 
 .panel {
-  background: linear-gradient(180deg, var(--panel), var(--panel2));
+  background: var(--superficie);
   border: 1px solid var(--linea);
-  border-radius: 14px;
-  padding: 18px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  border-radius: var(--r-l);
+  padding: var(--e-4);
+  box-shadow: var(--sombra-1);
 }
-.panel h2 { margin: 0 0 14px; font-size: 15px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); }
-.panel h3.sec { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.panel h2 { margin: 0 0 var(--e-3); font: 600 var(--t-m)/1.4 var(--f-ui); color: var(--texto); }
+.panel h3.sec { margin: var(--e-4) 0 var(--e-2); font-size: var(--t-s); color: var(--texto-2); }
 
 .fila { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .fila.acciones { align-items: center; }
