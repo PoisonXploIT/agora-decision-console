@@ -247,12 +247,8 @@ def install(app) -> None:
             ok_session = hmac.compare_digest(_presented_token(request), token)
             auth = request.headers.get("authorization", "")
             bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
-            ok_key = bool(bearer) and any(hmac.compare_digest(bearer, k) for k in api_keys())
-            if ok_key and not apikey_allowed(request.method, request.url.path):
-                return JSONResponse(
-                    {"detail": "la clave de servicio no puede administrar la consola"},
-                    status_code=403,
-                )
+            ok_key = (bool(bearer) and any(hmac.compare_digest(bearer, k) for k in api_keys())
+                      and apikey_allowed(request.method, request.url.path))
             if not (ok_session or ok_key):
                 return JSONResponse(
                     {"detail": "Falta credencial: cookie de sesion (X-AGORA-Token) o "

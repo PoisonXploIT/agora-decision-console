@@ -302,7 +302,9 @@ class TestAllowlistDeNubeDesdeLaUI:
         r = client.post("/v1/providers/hosts",
                         json={"host": "otra.ejemplo.test", "confirm": True},
                         headers={"Authorization": "Bearer clave-de-servicio"})
-        assert r.status_code == 403
+        # El gate rechaza la clave de servicio en rutas de consola (401); la ruta
+        # devolve 403 si llegara a entrar. Ninguno autoriza el host.
+        assert r.status_code in (401, 403)
         assert "otra.ejemplo.test" not in security.allowed_api_hosts()
 
     def test_el_fichero_de_hosts_queda_en_el_perfil(self, client):
