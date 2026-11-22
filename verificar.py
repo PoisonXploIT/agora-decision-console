@@ -135,17 +135,6 @@ PHASES: list[dict] = [
         "tests": [],
     },
     {
-        "id": "F10",
-        "titulo": "Adaptador Eikos y guia de arranque local",
-        "files": [
-            "agora_adapters/eikos.py",
-            "tests/fakes/fake_eikos_server.py",
-            "tests/test_adapters_eikos.py",
-            "docs/eikos-local.md",
-        ],
-        "tests": ["tests/test_adapters_eikos.py"],
-    },
-    {
         "id": "F11",
         "titulo": "Empaquetado: README, licencia y contrato",
         "files": [

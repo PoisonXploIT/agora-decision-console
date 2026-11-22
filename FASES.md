@@ -43,8 +43,7 @@ libres, siempre que `verificar.py` y los tests pasen. Si una fase crece, partirl
 - **F8 ATT&CK.** `tools/gate.py` e `tools/import_attack.py`: leer el bundle STIX, construir items con
   la táctica como ground truth y validar (id único, padre de subtécnica, cobertura). Test con fixture.
 - **F9 NVD.** Reutilizar el gate para CVE (NVD es dominio público). Salida `data/soc/nvd_items.jsonl`.
-- **F10 Eikos.** `EikosAdapter` por HTTP a `serve.py` (con imágenes opcionales) y guía de arranque de
-  Eikos-4B (cabe en 16 GB; Eikos-27B INT4 son 19,4 GB y no caben). Test con servidor falso.
+- **F10 Eikos:** retirada el 2026-11-22 (no instalado).
 - **F11 Empaquetado.** README, LICENSE Apache 2.0, `docs/contrato-decision.md`, `.gitignore`.
 
-Cuando las 12 pasen: escribe la marca de fin.
+Cuando las 11 pasen: escribe la marca de fin.
