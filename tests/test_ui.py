@@ -6,6 +6,8 @@ app.js y styles.css.
 """
 from __future__ import annotations
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -40,9 +42,17 @@ def test_ui_parte_general_y_soc(client):
 
 
 def test_ui_app_js_carga(client):
-    r = client.get("/ui/app.js")
-    assert r.status_code == 200
-    body = r.text
+    """A2-10: app.js ya no es el unico fichero; se cargan los scripts de index.html."""
+    html = client.get("/ui/index.html").text
+    scripts = re.findall(r'<script src="([^"]+)"', html)
+    assert scripts, "index.html no referencia ningún script"
+    trozos = []
+    for src in scripts:
+        path = "/ui/" + src.split("?")[0]
+        r = client.get(path)
+        assert r.status_code == 200, f"{path} no responde 200"
+        trozos.append(r.text)
+    body = "".join(trozos)
     assert "decidir" in body
     assert "/v1/decide" in body
     assert "/v1/packs" in body
