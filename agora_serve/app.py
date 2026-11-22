@@ -430,8 +430,17 @@ def create_app() -> FastAPI:
 
         try:
             return {"ok": True, **m.start(name.strip().lower())}
+        except m.LanzadorError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
         except Exception as e:  # noqa: BLE001
             raise HTTPException(status_code=502, detail=str(e)) from e
+
+    @app.get("/models/servidores-piloop")
+    def models_piloop() -> dict:
+        """Modelos del registro de Piloop, con VRAM y aviso de GPU compartida (B-08)."""
+        from agora_serve import models as m
+
+        return {"count": 0, "servidores": m.piloop_servidores()}
 
     @app.post("/models/{name}/stop")
     def model_stop(name: str, body: StopBody) -> dict:

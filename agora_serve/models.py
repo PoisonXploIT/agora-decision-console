@@ -26,7 +26,13 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from agora_serve import providers
+
 CREATE_NEW_CONSOLE = 0x00000010
+
+
+class LanzadorError(RuntimeError):
+    """No se puede arrancar un modelo: el lanzador no esta (B-08)."""
 
 # Modelos que el usuario ha parado a proposito: el supervisor no los relanza.
 _PAUSED: set[str] = set()
@@ -81,6 +87,18 @@ def _port(url: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def lanzador_estado(starter: str | None) -> str:
+    """Que se puede hacer realmente con el lanzador de un modelo (B-08).
+
+    ok            el fichero existe
+    no_encontrado esta declarado pero el fichero no esta
+    sin_lanzador  no hay nada configurado
+    """
+    if not starter:
+        return "sin_lanzador"
+    return "ok" if Path(starter).exists() else "no_encontrado"
+
+
 def status(name: str) -> dict[str, Any]:
     cfg = local_models().get(name) or {}
     starter = cfg.get("starter")
@@ -88,19 +106,51 @@ def status(name: str) -> dict[str, Any]:
     return {
         "name": name,
         "configurado": bool(starter),
+        "lanzador": lanzador_estado(starter),
         "starter": starter,
         "probe": probe,
         "up": _probe(probe) if probe else None,
     }
 
 
+def piloop_servidores() -> list[dict[str, Any]]:
+    """Modelos de Piloop listados como servidores, con aviso de GPU compartida.
+
+    `comparte_gpu` es True cuando su auto_start mata a llama-server: solo cabe
+    uno en la GPU a la vez. Solo se lee el registro; no se arranca nada.
+    """
+    out = []
+    for m in providers.importar_piloop():
+        probe = f"http://127.0.0.1:{m['puerto']}/health"
+        auto_stop = [str(s).lower() for s in m.get("auto_stop", [])]
+        out.append({
+            "name": m["id"],
+            "label": m["nombre"] or m["id"],
+            "puerto": m["puerto"],
+            "base_url": f"http://127.0.0.1:{m['puerto']}",
+            "familia": "chat",
+            "vram_gb": m["vram_gb"],
+            "vision": m["vision"],
+            "comparte_gpu": any("llama-server" in s for s in auto_stop),
+            "lanzador": lanzador_estado(m["auto_start"]),
+            "starter": m["auto_start"],
+            "probe": probe,
+            "up": _probe(probe),
+            "origen": "piloop",
+        })
+    return out
+
+
 def start(name: str) -> dict[str, Any]:
     cfg = local_models().get(name) or {}
     starter = cfg.get("starter")
-    if not starter:
-        raise RuntimeError(f"sin lanzador configurado para {name!r} (models.json)")
-    if not Path(starter).exists():
-        raise RuntimeError(f"el lanzador no existe: {starter}")
+    estado = lanzador_estado(starter)
+    if estado == "sin_lanzador":
+        raise LanzadorError(
+            f"{name!r} no tiene lanzador configurado en models.json"
+        )
+    if estado == "no_encontrado":
+        raise LanzadorError(f"el lanzador declarado no existe: {starter}")
     _PAUSED.discard(name)
     if _probe(cfg.get("probe")):
         return {"name": name, "lanzado": False, "msg": "ya estaba levantado", "up": True}

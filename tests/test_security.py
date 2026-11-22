@@ -316,3 +316,41 @@ class TestAllowlistDeNubeDesdeLaUI:
         # (en Linux si se comprueba). Aqui solo se verifica el contenido.
         datos = json.loads(path.read_text(encoding="utf-8"))
         assert "permiso.ejemplo.test" in datos["hosts"]
+
+
+class TestLanzadoresHonestos:
+    """B-08: decir la verdad sobre el lanzador y avisar de la GPU compartida."""
+
+    def test_arrancar_sin_lanzador_da_409(self, client):
+        r = client.post("/models/no-existe/start", json={})
+        assert r.status_code == 409
+        assert "lanzador" in r.json()["detail"].lower()
+
+    def test_estado_del_lanzador(self, tmp_path):
+        from agora_serve import models
+
+        assert models.lanzador_estado(None) == "sin_lanzador"
+        assert models.lanzador_estado(str(tmp_path / "no-esta.bat")) == "no_encontrado"
+        real = tmp_path / "si-esta.bat"
+        real.write_text("@echo off", encoding="utf-8")
+        assert models.lanzador_estado(str(real)) == "ok"
+
+    def test_modelos_de_piloop_con_aviso_de_gpu(self, tmp_path, monkeypatch):
+        from agora_serve import models
+
+        registro = tmp_path / "modelos.json"
+        registro.write_text(json.dumps({"modelos": [
+            {"id": "qwen", "nombre": "Qwen 4B", "puerto": 8105, "vram_gb": 3.2,
+             "vision": True, "auto_start": str(tmp_path / "arranca.bat"),
+             "auto_stop": ["llama-server.exe"]},
+            {"id": "otro", "nombre": "Otro", "puerto": 8106, "auto_start": "",
+             "auto_stop": []},
+        ]}), encoding="utf-8")
+        monkeypatch.setenv("AGORA_PILOOP_MODELOS", str(registro))
+        servidores = models.piloop_servidores()
+        assert len(servidores) == 2
+        primero = servidores[0]
+        assert primero["vram_gb"] == 3.2 and primero["comparte_gpu"] is True
+        assert primero["lanzador"] == "no_encontrado"
+        assert servidores[1]["comparte_gpu"] is False
+        assert servidores[1]["lanzador"] == "sin_lanzador"
