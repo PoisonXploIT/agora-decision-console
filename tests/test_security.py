@@ -7,7 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from agora_adapters import chat
-from agora_serve import security
+from agora_core.schemas import Question
+from agora_serve import questions, security
 from agora_serve.app import create_app
 
 
@@ -97,11 +98,16 @@ _pregunta = {"id": "q", "type": "choice", "prompt": "decide", "criteria": ["a", 
 
 
 class _NubeFalsa(chat.ChatAdapter):
-    """Backend de nube FALSO: no llama a internet, responde una decision fija."""
+    """Backend de nube FALSO: no llama a internet, responde una decision fija.
+
+    Cuenta sus peticiones (`peticiones`) para probar que nunca se le llama.
+    """
 
     privacy = "cloud"
+    peticiones = 0
 
     def _post(self, messages):
+        _NubeFalsa.peticiones += 1
         return '{"probabilities": [0.7, 0.3]}'
 
 
@@ -145,3 +151,94 @@ class TestConsentimientoNube:
     def test_decide_local_no_pide_consentimiento(self, client: TestClient):
         r = client.post("/v1/decide", json={"backend": "mock", "question": _pregunta})
         assert r.status_code == 200
+
+
+_PACK = "risk.safe_to_run"
+
+
+def _sugiere_nube(text, default_type="choice", backends=None):
+    return Question(id="q", type="choice", prompt="decide", criteria=["a", "b"]), {
+        "backend": "nube-falsa", "motivo": "el LLM propone la nube", "fuente": "llm"
+    }
+
+
+class TestReglaUnicaDeNube:
+    """C-03: ninguna ruta decide contra la nube sin consentimiento (D2)."""
+
+    def test_pack_sin_backends_no_llama_a_la_nube(self, client, monkeypatch):
+        _NubeFalsa.peticiones = 0
+        _registrar_nube(client, monkeypatch)
+        r = client.post("/v1/decide/pack", json={"pack": _PACK, "state": {"x": 1}})
+        assert r.status_code == 200
+        assert "nube-falsa" not in r.json()["backends"]
+        assert _NubeFalsa.peticiones == 0
+
+    def test_report_sin_backends_no_llama_a_la_nube(self, client, monkeypatch):
+        _NubeFalsa.peticiones = 0
+        _registrar_nube(client, monkeypatch)
+        r = client.post("/v1/report", json={"pack": _PACK, "state": {"x": 1}})
+        assert r.status_code == 200
+        assert _NubeFalsa.peticiones == 0
+
+    def test_compare_sin_backends_no_llama_a_la_nube(self, client, monkeypatch):
+        _NubeFalsa.peticiones = 0
+        _registrar_nube(client, monkeypatch)
+        r = client.post("/v1/decide/compare", json={"question": _pregunta, "state": {"x": 1}})
+        assert r.status_code == 200
+        assert "nube-falsa" not in r.json()["results"]
+        assert _NubeFalsa.peticiones == 0
+
+    def test_pack_con_nube_sin_cabecera_da_428(self, client, monkeypatch):
+        _NubeFalsa.peticiones = 0
+        _registrar_nube(client, monkeypatch)
+        r = client.post("/v1/decide/pack", json={"pack": _PACK, "state": {"x": 1},
+                                                 "backends": ["nube-falsa"]})
+        assert r.status_code == 428
+        assert _NubeFalsa.peticiones == 0
+
+    def test_report_con_nube_sin_cabecera_da_428(self, client, monkeypatch):
+        _NubeFalsa.peticiones = 0
+        _registrar_nube(client, monkeypatch)
+        r = client.post("/v1/report", json={"pack": _PACK, "state": {"x": 1},
+                                            "backends": ["nube-falsa"]})
+        assert r.status_code == 428
+        assert _NubeFalsa.peticiones == 0
+
+    def test_replay_con_nube_sin_cabecera_da_428(self, client, monkeypatch):
+        _NubeFalsa.peticiones = 0
+        _registrar_nube(client, monkeypatch)
+        client.post("/v1/decide", json={"backend": "mock", "question": _pregunta,
+                                        "state": {"x": 1}})
+        run_id = client.get("/v1/runs").json()["runs"][0]["id"]
+        r = client.post(f"/v1/runs/{run_id}/replay", json={"backend": "nube-falsa"})
+        assert r.status_code == 428
+        assert _NubeFalsa.peticiones == 0
+
+    def test_ask_con_nube_sin_cabecera_da_428(self, client, monkeypatch):
+        _NubeFalsa.peticiones = 0
+        _registrar_nube(client, monkeypatch)
+        monkeypatch.setattr(questions, "compile_question", _sugiere_nube)
+        r = client.post("/v1/ask", json={"text": "decide", "state": {"x": 1},
+                                         "backends": ["nube-falsa"]})
+        assert r.status_code == 428
+        assert _NubeFalsa.peticiones == 0
+
+    def test_pack_con_nube_con_cabecera_da_200(self, client, monkeypatch):
+        _NubeFalsa.peticiones = 0
+        _registrar_nube(client, monkeypatch)
+        r = client.post("/v1/decide/pack", json={"pack": _PACK, "state": {"x": 1},
+                                                 "backends": ["nube-falsa"]},
+                        headers={"X-AGORA-Cloud-OK": "1"})
+        assert r.status_code == 200
+        assert _NubeFalsa.peticiones > 0
+
+    def test_ask_con_nube_con_clave_de_servicio_da_200(self, client, monkeypatch):
+        _NubeFalsa.peticiones = 0
+        _registrar_nube(client, monkeypatch)
+        monkeypatch.setattr(questions, "compile_question", _sugiere_nube)
+        monkeypatch.setenv("AGORA_API_KEYS", "clave-de-prueba")
+        r = client.post("/v1/ask", json={"text": "decide", "state": {"x": 1},
+                                         "backends": ["nube-falsa"]},
+                        headers={"Authorization": "Bearer clave-de-prueba"})
+        assert r.status_code == 200
+        assert _NubeFalsa.peticiones > 0
