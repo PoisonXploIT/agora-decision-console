@@ -54,7 +54,7 @@ class BackendConfig(BaseModel):
     """Alta de un backend en caliente (local o API). La clave vive solo en memoria."""
 
     name: str = Field(min_length=1, max_length=32, pattern="^[A-Za-z0-9][A-Za-z0-9_.-]*$")
-    kind: str = "http"  # mock | http (compatible TypeSafe: LAYA local, JEV API, Eikos serve)
+    kind: str = "http"  # mock | http (compatible TypeSafe: LAYA local y JEV API)
     base_url: str | None = Field(default=None, max_length=500)
     api_key: str | None = Field(default=None, max_length=512)
     model: str | None = Field(default=None, max_length=128)
@@ -143,14 +143,6 @@ CATALOG = [
         "privacy": "local",
     },
     {
-        "name": "eikos-4b",
-        "label": "Eikos-4B (local, GPU)",
-        "kind": "http",
-        "base_url": "http://127.0.0.1:8901",
-        "needs_key": False,
-        "privacy": "local",
-    },
-    {
         "name": "jev",
         "label": "JEV / TypeSafe (cloud, API)",
         "kind": "http",
@@ -164,15 +156,6 @@ CATALOG = [
         "label": "Mock (falso, sin modelo)",
         "kind": "mock",
         "base_url": None,
-        "needs_key": False,
-        "privacy": "local",
-    },
-    {
-        # No es un modelo de decision: es el LLM de chat que traduce lenguaje natural a JSON.
-        "name": "chat",
-        "label": "LLM de chat :8099 (genera el JSON desde texto)",
-        "kind": "chat",
-        "base_url": "http://127.0.0.1:8099",
         "needs_key": False,
         "privacy": "local",
     },
@@ -305,7 +288,7 @@ def create_app() -> FastAPI:
                 model=cfg.get("model") or None,
             )
         else:
-            # LAYA local, JEV API y Eikos serve hablan la misma API compatible TypeSafe.
+            # LAYA local y JEV API hablan la misma API compatible TypeSafe.
             from agora_adapters import LayaAdapter
 
             base = cfg.get("base_url") or "http://127.0.0.1:8787"
@@ -347,13 +330,6 @@ def create_app() -> FastAPI:
                     "base_url": os.environ.get("AGORA_LAYAA_URL", "http://127.0.0.1:8787"),
                     "api_key": os.environ.get("LAYA_API_KEY") or None,
                 }
-            )
-        except Exception:  # noqa: BLE001
-            pass
-    if os.environ.get("AGORA_EIKOS_URL") and "eikos" not in registry:
-        try:
-            registry["eikos"] = build(
-                {"name": "eikos", "kind": "http", "base_url": os.environ["AGORA_EIKOS_URL"]}
             )
         except Exception:  # noqa: BLE001
             pass
@@ -420,7 +396,7 @@ def create_app() -> FastAPI:
         if not name:
             raise HTTPException(status_code=422, detail="nombre requerido")
         kind = (cfg.kind or "http").strip().lower()
-        if kind not in ("mock", "http", "typesafe", "laya", "eikos", "jev", "chat"):
+        if kind not in ("mock", "http", "typesafe", "laya", "jev", "chat"):
             raise HTTPException(status_code=422, detail=f"kind desconocido: {kind!r}")
         try:
             adapter = build(
