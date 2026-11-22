@@ -44,19 +44,24 @@ body {
 .marca { display: flex; align-items: center; gap: var(--e-2); }
 .marca .logo { display: block; width: 28px; height: 28px; filter: drop-shadow(var(--sombra-1)); }
 
-.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips { display: flex; gap: var(--e-2); flex-wrap: wrap; }
 .chip {
-  padding: 4px 10px;
-  border: 1px solid var(--linea);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding: var(--e-1) var(--e-2);
+  border: 1px solid var(--borde-control);
   border-radius: 999px;
-  font: 12px/1.4 var(--mono);
-  color: var(--muted);
-  background: var(--panel);
+  font: var(--t-xs)/1.4 var(--f-ui);
+  color: var(--texto-2);
+  background: var(--superficie);
   white-space: nowrap;
 }
-.chip.ok { color: var(--ok); border-color: rgba(63, 185, 80, 0.4); }
-.chip.err { color: var(--error); border-color: rgba(248, 81, 73, 0.4); }
-.chip.acento { color: #08131c; background: linear-gradient(90deg, var(--acento), var(--acento2)); border: none; font-weight: 700; }
+.chip::before { content: ""; width: var(--e-2); height: var(--e-2); border-radius: 50%; background: var(--demo); }
+.chip.ok::before { background: var(--ok); }
+.chip.err::before { background: var(--error); }
+.chip.acento { color: var(--acento-texto); background: var(--acento); border: none; font-weight: 700; }
+.chip.acento::before { background: var(--acento-texto); }
 
 /* rejilla */
 .grid {
@@ -136,9 +141,9 @@ button.ghost:hover { border-color: var(--acento); color: var(--acento); }
 .vacio { color: var(--muted); }
 .tarjeta {
   border: 1px solid var(--linea);
-  border-radius: 12px;
-  padding: 14px;
-  background: #0e141b;
+  border-radius: var(--r-m);
+  padding: var(--e-4);
+  background: var(--superficie-2);
 }
 .tarjeta h3 { margin: 0 0 4px; font-size: 13px; }
 .tarjeta .preg { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
