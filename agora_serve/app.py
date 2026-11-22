@@ -590,11 +590,13 @@ def create_app() -> FastAPI:
         # D2: la nube nunca se elige por enrutado automatico; hay que pedirla a mano.
         explicit = bool(body.backends)
         nubes = [n for n in elegible if registry[n].info().privacy == "cloud"]
+        descartada_nube = False
         if not explicit and nubes:
             elegible = [n for n in elegible if n not in nubes]
             if not elegible:
                 raise HTTPException(status_code=422,
                                     detail="no hay backends locales: la nube hay que elegirla a mano")
+            descartada_nube = True
             if routing.get("backend") in nubes:
                 routing = {"backend": None,
                            "motivo": "la nube solo se usa si se elige a mano",
@@ -608,7 +610,9 @@ def create_app() -> FastAPI:
         if elegido is None:
             locales = [n for n in (reales or elegible) if registry[n].info().privacy == "local"]
             elegido = locales[0] if locales else (reales[0] if reales else elegible[-1])
-            routing = {"backend": elegido, "motivo": "fallback determinista (local primero)",
+            routing = {"backend": elegido,
+                       "motivo": ("la nube solo se usa si se elige a mano" if descartada_nube
+                                 else "fallback determinista (local primero)"),
                        "fuente": "codigo"}
         routing["candidatos"] = elegible
 
