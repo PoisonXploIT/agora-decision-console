@@ -1,16 +1,8 @@
 #!/usr/bin/env python3
-"""banco.py - banco de pruebas aislado de AGORA en el puerto 8821.
+"""banco.py - banco de pruebas aislado de AGORA en 127.0.0.1:8821.
 
-Sirve para probar sin tocar la consola diaria (:8800) ni la configuracion real
-(C:\\Users\\...\\.agora). Arranca el servicio con un directorio de configuracion
-temporal y sin claves de nube.
-
-Uso:
-    .venv\\Scripts\\python.exe tools\\banco.py arrancar
-    .venv\\Scripts\\python.exe tools\\banco.py parar
-
-Linea final: "BANCO OK http://127.0.0.1:8821/ui/" o "BANCO FALLO <motivo>".
-Solo stdlib.
+Config temporal y sin claves de nube: no toca :8800 ni la configuracion real.
+Uso: tools/banco.py arrancar | parar. Salida: "BANCO OK ..." o "BANCO FALLO <motivo>".
 """
 from __future__ import annotations
 
@@ -77,10 +69,7 @@ def arrancar() -> int:
     limite = time.time() + ESPERA_MAX
     while time.time() < limite:
         if _health():
-            STATE.write_text(
-                json.dumps({"pid": proc.pid, "dir": str(dir_temp), "puerto": PUERTO}),
-                encoding="utf-8",
-            )
+            STATE.write_text(json.dumps({"pid": proc.pid, "dir": str(dir_temp), "puerto": PUERTO}))
             print(f"BANCO OK http://{HOST}:{PUERTO}/ui/")
             return 0
         if proc.poll() is not None:
@@ -106,12 +95,8 @@ def parar() -> int:
     if not pid:
         print("BANCO FALLO el registro del banco no tiene pid")
         return 1
-    r = subprocess.run(
-        ["taskkill", "/PID", str(pid), "/F"],
-        capture_output=True,
-        encoding="utf-8",
-        errors="replace",
-    )
+    r = subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True,
+                       encoding="utf-8", errors="replace")
     STATE.unlink(missing_ok=True)
     if r.returncode != 0:
         print(f"BANCO FALLO taskkill no pudo matar {pid}: {r.stderr.strip()}")
