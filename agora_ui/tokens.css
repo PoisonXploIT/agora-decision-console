@@ -13,8 +13,8 @@
   --borde: #26303b;
   --texto: #e6edf3;
   --texto-2: #9aa6b2;
-  --acento: #2b7bb0;
-  --acento-texto: #ffffff;
+  --acento: #38bdf8;
+  --acento-texto: #0d1117;
   --ok: #4bbf7a;
   --aviso: #e0b34a;
   --error: #f2665c;
@@ -52,7 +52,9 @@
   --borde: #c9d2dc;
   --texto: #12161c;
   --texto-2: #4c5763;
-  --acento: #2b7bb0;
+  /* acento mas profundo que en el tema oscuro: el azul debe seguir superando
+     4.5:1 sobre superficie-2 cuando se usa como texto */
+  --acento: #2569a0;
   --acento-texto: #ffffff;
   --ok: #1a7f37;
   --aviso: #8a6100;
@@ -70,7 +72,7 @@
     --borde: #c9d2dc;
     --texto: #12161c;
     --texto-2: #4c5763;
-    --acento: #2b7bb0;
+    --acento: #2569a0;
     --acento-texto: #ffffff;
     --ok: #1a7f37;
     --aviso: #8a6100;
