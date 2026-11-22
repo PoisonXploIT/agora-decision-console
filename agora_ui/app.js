@@ -114,6 +114,8 @@ async function cargarBackends() {
     sel.value = recordado;
   } else if (locales.length) {
     sel.value = locales[0].name;
+  } else if (demo.length) {
+    sel.value = demo[0].name;
   }
   if (!sel._guardado) {
     sel._guardado = true;
