@@ -941,7 +941,7 @@ def create_app() -> FastAPI:
         from agora_serve import chat_config
 
         cfg = chat_config.load()
-        if (cfg.get("privacidad") or "local") != "nube":
+        if (cfg.get("privacidad") or "local").lower() not in ("nube", "cloud"):
             return
         if request.headers.get("X-AGORA-Cloud-OK", "").strip() == "1":
             return
