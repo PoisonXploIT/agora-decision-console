@@ -1,0 +1,88 @@
+/* AGORA: tokens de diseño (A3-01).
+   Tema oscuro por defecto. Tema claro con data-tema="claro" o con la preferencia
+   del sistema. Los pares de color están medidos con la fórmula de luminancia
+   relativa de WCAG: todo texto sobre superficie supera 4.5:1 en los dos temas
+   (comprobado el 2026-11-22; la tabla está en TAREA-STATE.md).
+*/
+
+:root {
+  /* Color del tema oscuro */
+  --fondo: #0d1117;
+  --superficie: #151b23;
+  --superficie-2: #1b222c;
+  --borde: #26303b;
+  --texto: #e6edf3;
+  --texto-2: #9aa6b2;
+  --acento: #2b7bb0;
+  --acento-texto: #ffffff;
+  --ok: #4bbf7a;
+  --aviso: #e0b34a;
+  --error: #f2665c;
+  --nube: #d9a441;
+  --demo: #8892a0;
+  --demo-rayas: repeating-linear-gradient(45deg, var(--demo) 0 2px, transparent 2px 6px);
+
+  /* Tipografía: sans para la interfaz, mono solo para datos */
+  --f-ui: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "Cascadia Code", "Consolas", "JetBrains Mono", ui-monospace, monospace;
+  --t-xs: 12px;
+  --t-s: 13px;
+  --t-m: 15px;
+  --t-l: 18px;
+  --t-xl: 24px;
+
+  /* Espaciado, radios, sombra y duración */
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 24px;
+  --e-6: 32px;
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 14px;
+  --sombra-1: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --dur: 150ms;
+}
+
+[data-tema="claro"] {
+  --fondo: #f4f6f8;
+  --superficie: #ffffff;
+  --superficie-2: #eef2f6;
+  --borde: #c9d2dc;
+  --texto: #12161c;
+  --texto-2: #4c5763;
+  --acento: #2b7bb0;
+  --acento-texto: #ffffff;
+  --ok: #1a7f37;
+  --aviso: #8a6100;
+  --error: #b3261a;
+  --nube: #8a6100;
+  --demo: #5b6470;
+  --sombra-1: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-tema="oscuro"]) {
+    --fondo: #f4f6f8;
+    --superficie: #ffffff;
+    --superficie-2: #eef2f6;
+    --borde: #c9d2dc;
+    --texto: #12161c;
+    --texto-2: #4c5763;
+    --acento: #2b7bb0;
+    --acento-texto: #ffffff;
+    --ok: #1a7f37;
+    --aviso: #8a6100;
+    --error: #b3261a;
+    --nube: #8a6100;
+    --demo: #5b6470;
+    --sombra-1: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 0ms;
+  }
+}
