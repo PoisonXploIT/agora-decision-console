@@ -201,12 +201,51 @@ button.ghost:hover, button.ghost:focus {
   border: 1px solid var(--linea); border-radius: 10px;
   padding: 10px 12px; background: var(--superficie-2);
 }
-.modelo .nom { font: 700 13px/1.4 var(--mono); color: var(--acento); min-width: 120px; }
+.modelo .nom { font: 600 var(--t-s)/1.4 var(--f-ui); color: var(--texto); min-width: 120px; }
 .modelo .url { font: 12px/1.4 var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.modelo .badge { font: 11px/1.4 var(--mono); border: 1px solid var(--linea); border-radius: 999px; padding: 1px 8px; }
+.modelo .badge { font: var(--t-xs)/1.4 var(--f-ui); border: 1px solid var(--linea); border-radius: 999px; padding: 1px var(--e-2); }
 .modelo .badge.local { color: var(--ok); border-color: var(--ok); }
 .modelo .badge.cloud { color: var(--nube); border-color: var(--nube); }
 .modelo .quitar { background: transparent; color: var(--error); border-color: var(--error); padding: var(--e-1) var(--e-2); }
+
+/* tarjetas de modelo (B-11) y roles (B-10). Nombre y etiquetas: var(--f-ui).
+   Solo URL, id de modelo y latencia van en var(--f-mono). */
+.tarjeta-modelo {
+  display: grid; grid-template-columns: 1fr auto; gap: var(--e-2) var(--e-3);
+  align-items: center; border: 1px solid var(--linea); border-radius: var(--r-m);
+  padding: var(--e-3) var(--e-4); background: var(--superficie-2);
+}
+.tarjeta-modelo .modelo-nom { font: 600 var(--t-m)/1.4 var(--f-ui); color: var(--texto); min-width: 0; }
+.tarjeta-modelo .modelo-etiquetas { display: flex; gap: var(--e-2); flex-wrap: wrap; }
+.tarjeta-modelo .modelo-datos { display: flex; gap: var(--e-3); flex-wrap: wrap; min-width: 0; }
+.tarjeta-modelo .modelo-datos .url { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tarjeta-modelo .modelo-datos .mono { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--muted); }
+.tarjeta-modelo .modelo-acciones { display: flex; gap: var(--e-2); flex-wrap: wrap; grid-column: 1 / -1; }
+.etiqueta {
+  font: var(--t-xs)/1.4 var(--f-ui); color: var(--texto-2);
+  border: 1px solid var(--borde-control); border-radius: 999px;
+  padding: 1px var(--e-2); background: var(--superficie);
+}
+.etiqueta-local { color: var(--ok); border-color: var(--ok); }
+.etiqueta-nube { color: var(--nube); border-color: var(--nube); }
+.etiqueta-demo { color: var(--demo); border-color: var(--demo); }
+.estado { font: var(--t-xs)/1.4 var(--f-ui); color: var(--texto-2); }
+.estado-vivo { color: var(--ok); }
+.estado-parado { color: var(--aviso); }
+.estado-no-instalado { color: var(--error); }
+.roles {
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-3);
+  align-items: center; margin-bottom: var(--e-3);
+}
+/* pestanas del dialogo de alta: .segmentado no existia (A4-05 lo acabara) */
+.segmentado { display: flex; gap: var(--e-2); margin: var(--e-3) 0; flex-wrap: wrap; }
+.pestana {
+  border: 1px solid var(--linea); border-radius: 999px; background: transparent;
+  color: var(--muted); padding: var(--e-2) var(--e-3);
+  font: 600 var(--t-s)/1 var(--f-ui); cursor: pointer;
+}
+.pestana:hover { color: var(--texto); }
+.pestana.active { color: var(--acento-texto); background: var(--acento); border-color: transparent; }
 
 /* ---------------------------------------------------------------- mejoras UI */
 
@@ -265,6 +304,8 @@ pre { max-width: 100%; overflow: auto; }
 
 @media (max-width: 760px) {
   .top { padding: 12px 14px; }
+  .roles { grid-template-columns: 1fr; }
+  .tarjeta-modelo { grid-template-columns: 1fr; }
   .marca .logo { width: 28px; height: 28px; }
   .brand h1 { font-size: 22px; letter-spacing: .08em; }
   .chips { width: 100%; }
