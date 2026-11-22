@@ -31,30 +31,106 @@ async function cargarBackends() {
   chip("chip-backends", `${BACKENDS.length} backends`, BACKENDS.length ? "ok" : "err");
 }
 
+const PRUEBAS = {};  /* latencia y hora de la ultima prueba, por nombre */
+
 function renderModelos() {
   const cont = $("lista-backends");
-  if (!BACKENDS.length) {
-    cont.innerHTML = '<p class="muted">(sin backends)</p>';
+  if (!cont) return;
+  const modelos = new Map();
+  for (const b of BACKENDS) {
+    modelos.set(b.name, {
+      name: b.name, label: b.name,
+      familia: b.kind === "chat" ? "chat" : b.kind === "mock" ? "demo" : "tipado",
+      privacidad: b.name === "mock" ? "demo" : (b.privacy === "cloud" ? "nube" : "local"),
+      url: b.base_url || "",
+      clave: (b.clave && b.clave.origen) || "ninguna",
+      clave_env: "", lanzador: "sin_lanzador", up: null,
+    });
+  }
+  for (const c of CATALOG) {
+    const m = modelos.get(c.name) || { name: c.name, clave: "ninguna", up: null };
+    m.label = c.label || m.label || c.name;
+    m.familia = c.familia || m.familia || "chat";
+    m.privacidad = m.privacidad || (c.privacy === "cloud" ? "nube" : "local");
+    m.url = m.url || c.base_url || "";
+    m.up = c.up;
+    m.lanzador = c.lanzador || (c.configurado ? "ok" : "sin_lanzador");
+    m.clave_env = c.clave_env || m.clave_env || "";
+    modelos.set(c.name, m);
+  }
+  const lista = [...modelos.values()];
+  if (!lista.length) {
+    cont.innerHTML = '<p class="muted">(sin modelos)</p>';
     return;
   }
-  cont.innerHTML = BACKENDS.map(
-    (b) => `
-    <div class="modelo">
-      <span class="nom">${esc(b.name)}</span>
-      <span class="badge ${b.privacy === "cloud" ? "cloud" : "local"}">${esc(b.privacy)}</span>
-      <span class="badge">${esc(b.kind)}</span>
-      <span class="url">${esc(b.base_url || "(sin URL)")}</span>
-      ${b.name === "mock" ? '<span class="muted">fijo</span>' : `<button class="quitar" data-quitar="${esc(b.name)}" type="button">quitar</button>`}
-      <button class="ghost" data-test="${esc(b.name)}" type="button">probar</button>
-      <span class="muted" data-test-msg="${esc(b.name)}"></span>
-    </div>`
-  ).join("");
-  cont.querySelectorAll("[data-quitar]").forEach((btn) => {
-    btn.addEventListener("click", () => delModelo(btn.getAttribute("data-quitar")));
-  });
-  cont.querySelectorAll("[data-test]").forEach((btn) => {
-    btn.addEventListener("click", () => probarBackend(btn.getAttribute("data-test")));
-  });
+  const ahora = horaCorta(Math.floor(Date.now() / 1000));
+  cont.innerHTML = lista.map((m) => {
+    const estado = m.up === true ? "vivo" : m.up === false ? "parado"
+      : m.lanzador === "no_encontrado" ? "no instalado" : "sin comprobar";
+    let acc = `<button class="ghost" type="button" data-test="${esc(m.name)}">Probar</button>`;
+    if (m.privacidad !== "demo" && m.familia === "chat")
+      acc += `<button class="ghost" type="button" data-traductor="${esc(m.name)}">Usar como traductor</button>`;
+    if (m.privacidad !== "demo")
+      acc += `<button class="ghost" type="button" data-decisor="${esc(m.name)}">Usar como decisor</button>`;
+    if (m.lanzador === "ok")
+      acc += `<button class="ghost" type="button" data-start="${esc(m.name)}">Arrancar</button>` +
+             `<button class="quitar" type="button" data-stop="${esc(m.name)}">Detener</button>`;
+    if (m.name !== "mock")
+      acc += `<button class="quitar" type="button" data-quitar="${esc(m.name)}">Eliminar</button>`;
+    return `<div class="tarjeta-modelo">
+      <div class="modelo-nom">${esc(m.label)}</div>
+      <div class="modelo-etiquetas">
+        <span class="etiqueta etiqueta-${esc(m.privacidad)}">${esc(m.privacidad)}</span>
+        <span class="etiqueta">${esc(m.familia)}</span>
+        <span class="estado estado-${esc(estado.replace(" ", "-"))}">${esc(estado)}</span>
+      </div>
+      <div class="modelo-datos">
+        <span class="mono url">${esc(m.url || "(sin URL)")}</span>
+        <span class="mono" data-latencia="${esc(m.name)}">${esc((PRUEBAS[m.name] || {}).lat ?? "—")}</span>
+        <span class="muted">clave: ${esc(m.clave)}${m.clave_env ? " · " + esc(m.clave_env) : ""}</span>
+        <span class="muted" data-hora="${esc(m.name)}">${esc(ahora)}</span>
+      </div>
+      <div class="modelo-acciones">${acc}</div>
+      <span class="muted" data-test-msg="${esc(m.name)}"></span>
+    </div>`;
+  }).join("");
+  cont.querySelectorAll("[data-quitar]").forEach((btn) =>
+    btn.addEventListener("click", () => delModelo(btn.getAttribute("data-quitar"))));
+  cont.querySelectorAll("[data-test]").forEach((btn) =>
+    btn.addEventListener("click", () => probarBackend(btn.getAttribute("data-test"))));
+  cont.querySelectorAll("[data-start]").forEach((btn) =>
+    btn.addEventListener("click", () => arrancarModelo(btn.getAttribute("data-start"))));
+  cont.querySelectorAll("[data-stop]").forEach((btn) =>
+    btn.addEventListener("click", () => pararModelo(btn.getAttribute("data-stop"))));
+  cont.querySelectorAll("[data-decisor]").forEach((btn) =>
+    btn.addEventListener("click", () => usarComoDecisor(btn.getAttribute("data-decisor"))));
+  cont.querySelectorAll("[data-traductor]").forEach((btn) =>
+    btn.addEventListener("click", () => usarComoTraductor(btn.getAttribute("data-traductor"))));
+}
+
+async function usarComoDecisor(name) {
+  try {
+    localStorage.setItem("agora-backend", name);
+    const sel = $("backend");
+    if (sel && sel.options.some((o) => o.value === name)) sel.value = name;
+    const msg = document.querySelector(`[data-test-msg="${name}"]`);
+    if (msg) msg.textContent = "decisor por defecto: " + name;
+  } catch (e) { /* almacenamiento bloqueado */ }
+}
+
+async function usarComoTraductor(name) {
+  const msg = document.querySelector(`[data-test-msg="${name}"]`);
+  if (msg) msg.textContent = "poniendo el traductor...";
+  try {
+    const d = await jsonFetch("/v1/chat/config", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ backend: name }),
+    });
+    if (msg) msg.textContent = d.vivo ? "traductor: " + name : "traductor guardado, sin respuesta";
+  } catch (e) {
+    if (msg) msg.textContent = "error: " + e.message;
+  }
 }
 
 async function probarBackend(name) {
@@ -65,6 +141,11 @@ async function probarBackend(name) {
     if (msg) msg.textContent = d.ok
       ? `vivo (${d.latency_ms} ms, modelo ${d.model})`
       : `NO: ${d.error}`;
+    if (d.ok) PRUEBAS[name] = { lat: d.latency_ms, hora: horaCorta(Math.floor(Date.now() / 1000)) };
+    const lat = document.querySelector(`[data-latencia="${name}"]`);
+    if (lat && d.ok) lat.textContent = d.latency_ms + " ms";
+    const hora = document.querySelector(`[data-hora="${name}"]`);
+    if (hora) hora.textContent = PRUEBAS[name].hora;
   } catch (e) {
     if (msg) msg.textContent = "error: " + e.message;
   }
@@ -84,7 +165,7 @@ async function cargarCatalogo(inicial = false) {
 }
 
 function renderServidores() {
-  const cont = $("servidores");
+  const cont = $("servidores-lista") || $("servidores");
   cont.innerHTML = CATALOG.map((c) => {
     const estado = c.up === true ? "arriba" : c.up === false ? "parado" : "sin probe";
     const cls = c.up === true ? "local" : c.up === false ? "cloud" : "";
@@ -246,6 +327,39 @@ async function escanearChat() {
     $("c-msg").textContent = "error: " + e.message;
   }
 }
+
+/* ------------------------------------------------ alta de modelo (dialogo) */
+
+/* initTabs (app.js) captura cualquier .tab del DOM: las pestañas del dialogo
+   pasan a .pestana para no colisionar con las de las vistas. */
+function abrirAltaModelo() {
+  const dlg = $("alta-modelo");
+  if (dlg) dlg.showModal();
+}
+
+function marcarPestanaAlta(id) {
+  document.querySelectorAll("#alta-modelo [role=tab]").forEach((t) => {
+    const on = t.id === id;
+    t.classList.toggle("active", on);
+    t.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  ["alta-local", "alta-nube"].forEach((p) => {
+    document.getElementById(p).hidden = p !== id.replace("tab-", "");
+  });
+}
+
+/* initTabs (app.js) captura cualquier .tab del DOM: las pestañas del dialogo
+   pasan a .pestana para no colisionar con las de las vistas. Aqui no se puede usar
+   la $ de app.js: util.js y modelos.js corren antes que app.js. */
+const botonAlta = document.getElementById("alta-btn");
+if (botonAlta) botonAlta.addEventListener("click", abrirAltaModelo);
+["alta-tab-local", "alta-tab-nube"].forEach((id) => {
+  const b = document.getElementById(id);
+  if (!b) return;
+  b.classList.remove("tab");
+  b.classList.add("pestana");
+  b.addEventListener("click", () => marcarPestanaAlta(id));
+});
 
 async function cargarLogs() {
   try {
