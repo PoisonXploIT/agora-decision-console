@@ -1,7 +1,7 @@
 [project]
 name = "agora"
 version = "0.0.1"
-description = "Consola de decisiones tipadas con varios backends (Mock, LAYA, JEV, Eikos)"
+description = "Consola de decisiones tipadas con varios backends (Mock, LAYA, JEV)"
 requires-python = ">=3.10"
 dependencies = [
     "pydantic>=2",

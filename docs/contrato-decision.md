@@ -67,11 +67,9 @@ contrato, se lanza `AdapterError`, no una decisión a medias.
 | ------- | ---------- | ----------------------------------------------------------------- |
 | Mock    | local      | sin red (determinista)                                            |
 | LAYA    | local      | HTTP POST `/v1/systemone` a `127.0.0.1:8787`                      |
-| Eikos   | local      | HTTP POST `/v1/systemone` a `127.0.0.1:8901`; imágenes base64 opcionales |
 | JEV     | cloud      | API compatible TypeSafe (`POST /v1/systemone`) con clave; `base_url` y `model` configurables |
 
-Los tres backends HTTP hablan el mismo protocolo, así que comparten un único
-adaptador (`agora_adapters/laya.py`); `EikosAdapter` es una variante con el
-puerto por defecto de Eikos y el `kind` correspondiente. El repo incluye además
+Los backends HTTP hablan el mismo protocolo, así que comparten un único
+adaptador (`agora_adapters/laya.py`). El repo incluye además
 `JevAdapter`, una variante para servidores **OpenAI chat completions** con
 `dry_run` (sin red), útil para probar sin nube.

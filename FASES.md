@@ -7,7 +7,7 @@ falla si queda alguna fase). La marca de fin de cada fase es que `verificar.py` 
 
 AGORA es una consola de decisiones tipadas: un estado y preguntas `choice` / `score` / `noul`
 que devuelven probabilidades calibradas, servidas por varios backends (Mock, LAYA local, JEV cloud
-opcional, Eikos local). Una sola UI con dos partes: GENERAL y SOC/SIEM.
+opcional). Una sola UI con dos partes: GENERAL y SOC/SIEM.
 
 Libertad de implementación: la estructura interna, los nombres de funciones y el orden fino son
 libres, siempre que `verificar.py` y los tests pasen. Si una fase crece, partirla y anotarlo.

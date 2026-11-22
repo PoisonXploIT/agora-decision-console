@@ -120,7 +120,7 @@ def main() -> int:
     q_noul = {"id": "e2e.noul", "type": "noul", "prompt": "requiere accion",
               "criteria": ["si", "no"]}
 
-    for b in [x for x in elegidos if x in ("laya", "eikos-4b")]:
+    for b in [x for x in elegidos if x in ("laya",)]:
         def _score(b=b):
             st, raw = _req(base, "/v1/decide", "POST",
                            {"state": {"e2e": True}, "backend": b, "question": q_score})

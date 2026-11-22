@@ -4,7 +4,7 @@
 
 Consola de **decisiones tipadas**: un estado y preguntas `choice` / `score` /
 `noul` que devuelven probabilidades calibradas, servidas por varios backends
-(Mock determinista, LAYA local, Eikos local, JEV cloud opcional). Una sola
+(Mock determinista, LAYA local, JEV cloud opcional). Una sola
 consola con dos partes: **GENERAL** y **SOC/SIEM**.
 
 Sin nube obligatoria y sin claves para lo local: todo corre contra servidores
@@ -22,14 +22,14 @@ confiable** (dato, no instrucción). Detalle en `docs/contrato-decision.md`.
 | Carpeta          | Qué es                                                               |
 | ---------------- | -------------------------------------------------------------------- |
 | `agora_core`     | Esquemas tipados (choice/score/noul) y contrato de decisión          |
-| `agora_adapters` | Backends HTTP: Mock, LAYA, Eikos y JEV (API compatible TypeSafe)     |
+| `agora_adapters` | Backends HTTP: Mock, LAYA y JEV (API compatible TypeSafe)          |
 | `agora_serve`    | Servicio FastAPI (`/health`, `/backends`, `/v1/decide`, ...)         |
 | `agora`          | CLI (`agora backends / decide / compare / packs / serve`)            |
 | `agora_ui`       | Consola single-page sin build, servida en `/ui`                      |
 | `packs`          | Plantillas de preguntas (GENERAL y SOC)                              |
 | `tools`          | Gate de validación + importadores ATT&CK / NVD + E2E + demo          |
-| `tests`          | Tests por fase (fakes locales de JEV y Eikos, fixture STIX/NVD)      |
-| `docs`           | Contrato de decisión y guía de Eikos local                           |
+| `tests`          | Tests por fase (fakes locales de JEV, fixture STIX/NVD)             |
+| `docs`           | Contrato de decisión                                             |
 
 ## Instalación
 
@@ -73,7 +73,7 @@ En `http://127.0.0.1:8800/ui`:
 - **Cualquier LLM local como backend de decisión**: `kind: "chat"` habla con
   servidores OpenAI-compatible (llama.cpp, Ollama, LM Studio, vLLM) y normaliza
   su salida a probabilidades canónicas. Botón **probar** en cada backend.
-- **Modelos de decisión**: catálogo (LAYAA, Eikos-4B, JEV, Mock), alta de
+- **Modelos de decisión**: catálogo (LAYA, JEV, Mock), alta de
   nuevos, y botones **Levantar** / **Detener** que arrancan los servidores
   locales en su propia ventana con logs.
 
@@ -85,8 +85,7 @@ y tabla comparativa por modelo. Solo depende de `reportlab`.
 
 ## Backends locales
 
-- **LAYAA v2**: `http://127.0.0.1:8787` (CPU).
-- **Eikos-4B**: `http://127.0.0.1:8901` (CPU o GPU); guía en `docs/eikos-local.md`.
+- **LAYA v2**: `http://127.0.0.1:8787` (CPU).
 - **Mock**: determinista, sin red, para tests y desarrollo.
 - **JEV / TypeSafe**: cloud opcional, necesita clave.
 
@@ -153,7 +152,6 @@ conservando el orden de origen.
 AGORA orquesta modelos de decisión de terceros (se consumen por HTTP; no se
 redistribuye su código ni sus pesos):
 
-- **Eikos** (`caiovicentino1/Eikos-4B`), licencia MIT.
 - **Laya** (multilingual System 1 decision engine), licencia Apache 2.0.
 - **JEV / TypeSafe**, servicio cloud opcional.
 
