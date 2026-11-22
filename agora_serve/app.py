@@ -775,6 +775,20 @@ def create_app() -> FastAPI:
             headers={"Content-Disposition": f'inline; filename="agora-{slug}.pdf"'},
         )
 
+    def _resolve_backends(pedidos: list[str] | None) -> list[str]:
+        """Backends a usar. Sin lista explicita, solo locales y no chat (D2).
+
+        Con lista explicita, se conservan los pedidos que existen, en minusculas.
+        No cambia ninguna ruta todavia: C-02 la usa.
+        """
+        if not pedidos:
+            return [
+                n for n in registry
+                if registry[n].info().privacy != "cloud"
+                and registry[n].info().kind != "chat"
+            ]
+        return [n for n in (p.lower() for p in pedidos) if n in registry]
+
     def _require_cloud_consent(request: Request, names: list[str]) -> None:
         """D2: el estado no sale a la nube sin confirmacion de la sesion.
 
