@@ -98,12 +98,27 @@ async function cargarBackends() {
   const body = await jsonFetch("/backends");
   BACKENDS = body.backends || [];
   const sel = $("backend");
-  const previo = sel.value;
   const decisiones = BACKENDS.filter((b) => b.kind !== "chat");
-  sel.innerHTML = decisiones
-    .map((b) => `<option value="${esc(b.name)}">${esc(b.name)} (${esc(b.privacy)})</option>`)
+  const esDemo = (b) => b.name === "mock";
+  const locales = decisiones.filter((b) => !esDemo(b) && b.privacy === "local");
+  const nubes = decisiones.filter((b) => !esDemo(b) && b.privacy === "cloud");
+  const demo = decisiones.filter(esDemo);
+  const etiqueta = (b) => (esDemo(b)
+    ? "Demo (resultados de prueba)"
+    : esc(b.name) + (b.privacy === "cloud" ? " · nube" : ""));
+  sel.innerHTML = [...locales, ...nubes, ...demo]
+    .map((b) => `<option value="${esc(b.name)}">${etiqueta(b)}</option>`)
     .join("");
-  if (previo && BACKENDS.some((b) => b.name === previo)) sel.value = previo;
+  const recordado = localStorage.getItem("agora-backend");
+  if (recordado && decisiones.some((b) => b.name === recordado)) {
+    sel.value = recordado;
+  } else if (locales.length) {
+    sel.value = locales[0].name;
+  }
+  if (!sel._guardado) {
+    sel._guardado = true;
+    sel.addEventListener("change", () => localStorage.setItem("agora-backend", sel.value));
+  }
   renderModelos();
   chip("chip-backends", `${BACKENDS.length} backends`, BACKENDS.length ? "ok" : "err");
 }
