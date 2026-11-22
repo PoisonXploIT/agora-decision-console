@@ -319,6 +319,6 @@ pre { max-width: 100%; overflow: auto; }
   border-radius: 8px; padding: 10px; white-space: pre-wrap;
 }
 
-/* Clases sustitutas del estilo inline (A1-07): el ancho de la barra lo pone el JS */
+/* Clases sustitutas del estilo inline (A1-07 y A1-08): el ancho de la barra lo pone el JS */
 .barra-fill { display: block; height: 100%; width: 0; }
 .w-num { width: 80px; }
