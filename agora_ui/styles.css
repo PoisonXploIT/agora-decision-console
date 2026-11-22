@@ -138,7 +138,7 @@ button.ghost:hover, button.ghost:focus {
   border-left: 3px solid var(--acento);
   border-radius: 8px;
   padding: 10px 12px;
-  background: #0e141b;
+  background: var(--superficie-2);
 }
 .pregunta .preg { margin: 0 0 6px; font-weight: 600; }
 .pregunta .meta { color: var(--muted); font: 12px/1.5 var(--mono); }
@@ -157,19 +157,19 @@ button.ghost:hover, button.ghost:focus {
 .tarjeta .preg { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
 .fila-prob { display: grid; grid-template-columns: minmax(120px, 34%) 1fr 58px; gap: 10px; align-items: center; margin: 5px 0; }
 .fila-prob .nombre { font: 12.5px/1.4 var(--mono); color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fila-prob .barra { height: 10px; background: #0b1017; border: 1px solid var(--linea); border-radius: 999px; overflow: hidden; }
-.fila-prob .barra > span { display: block; height: 100%; background: linear-gradient(90deg, #1f6feb, var(--acento)); }
-.fila-prob.gana .barra > span { background: linear-gradient(90deg, #238636, var(--gana)); }
+.fila-prob .barra { height: 10px; background: var(--superficie-2); border: 1px solid var(--borde); border-radius: 999px; overflow: hidden; }
+.fila-prob .barra > span { display: block; height: 100%; background: var(--acento); }
+.fila-prob.gana .barra > span { background: var(--gana); }
 .fila-prob.gana .nombre { color: var(--gana); font-weight: 700; }
 .fila-prob .valor { text-align: right; font: 12.5px/1.4 var(--mono); color: var(--muted); }
 .tarjeta .extra { margin: 10px 0 0; color: var(--muted); font: 12px/1.5 var(--mono); }
 .tarjeta .extra b { color: var(--texto); }
 
 /* comparacion */
-.cmp { border: 1px solid var(--linea); border-radius: 12px; padding: 12px; background: #0e141b; }
+.cmp { border: 1px solid var(--linea); border-radius: 12px; padding: 12px; background: var(--superficie-2); }
 .cmp h3 { margin: 0 0 10px; font-size: 13px; }
 .cmp .cols { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
-.cmp .col { border: 1px solid var(--linea); border-radius: 10px; padding: 10px; background: #0b1017; }
+.cmp .col { border: 1px solid var(--linea); border-radius: 10px; padding: 10px; background: var(--fondo); }
 .cmp .col h4 { margin: 0 0 8px; font: 700 12px/1.4 var(--mono); color: var(--acento); }
 .cmp .acuerdo { margin-top: 10px; color: var(--muted); font: 12px/1.5 var(--mono); }
 .cmp .acuerdo .si { color: var(--ok); }
