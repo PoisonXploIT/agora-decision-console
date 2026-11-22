@@ -12,6 +12,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from agora_adapters import chat
 from agora_adapters.chat import AdapterError, ChatAdapter, completions_url, models_url
 from agora_core.schemas import DecisionRequest, Question
 from agora_serve import chat_config, questions
@@ -163,3 +164,61 @@ def test_ask_mode_all_compara(client, monkeypatch):
 def test_ask_no_acepta_mode_raro(client):
     r = client.post("/v1/ask", json={"text": "hola", "mode": "todo"})
     assert r.status_code == 422
+
+
+# ------------------------------------------------------------ privacidad: la nube no se cuela
+
+class _NubeFalsa(ChatAdapter):
+    """Backend de nube FALSO: no llama a internet, solo cuenta sus peticiones."""
+
+    privacy = "cloud"
+    peticiones = 0
+
+    def __init__(self, base_url="http://127.0.0.1:9999", model=None, api_key=None):
+        super().__init__(base_url=base_url, model=model, api_key=api_key)
+
+    def _post(self, messages):
+        _NubeFalsa.peticiones += 1
+        return '{"probabilities": [0.6, 0.3, 0.1]}'
+
+
+def _sugiere_nube(backend):
+    return lambda text, default_type="choice", backends=None: (
+        Question(id="q", type="choice", prompt="decide", criteria=["a", "b", "c"]),
+        {"backend": backend, "motivo": "el LLM propone la nube", "fuente": "llm"},
+    )
+
+
+@pytest.fixture()
+def client_sin_laya(monkeypatch):
+    """Client sin el backend LAYA del catalogo: solo queda mock + lo que se registre."""
+    monkeypatch.setenv("AGORA_LAYAA", "0")
+    c = TestClient(create_app())
+    c.delete("/v1/runs")
+    yield c
+    c.delete("/v1/runs")
+
+
+def test_ask_sin_backends_no_toca_la_nube(client_sin_laya, monkeypatch):
+    _NubeFalsa.peticiones = 0
+    monkeypatch.setattr(chat, "ChatAdapter", _NubeFalsa)
+    client_sin_laya.post("/backends", json={"name": "nube-falsa", "kind": "chat",
+                                            "base_url": "http://127.0.0.1:9999"})
+    monkeypatch.setattr(questions, "compile_question", _sugiere_nube("nube-falsa"))
+    body = client_sin_laya.post("/v1/ask", json={"text": "decide algo"}).json()
+    assert body["routing"]["backend"] != "nube-falsa"
+    assert body["decision"]["trace"]["backend"] == "mock"
+    assert _NubeFalsa.peticiones == 0
+    assert "nube" in body["routing"]["motivo"]
+
+
+def test_ask_con_backends_explicitos_si_usa_la_nube(client_sin_laya, monkeypatch):
+    _NubeFalsa.peticiones = 0
+    monkeypatch.setattr(chat, "ChatAdapter", _NubeFalsa)
+    client_sin_laya.post("/backends", json={"name": "nube-falsa", "kind": "chat",
+                                            "base_url": "http://127.0.0.1:9999"})
+    monkeypatch.setattr(questions, "compile_question", _sugiere_nube("nube-falsa"))
+    body = client_sin_laya.post("/v1/ask", json={"text": "decide",
+                                         "backends": ["nube-falsa"]}).json()
+    assert body["routing"]["backend"] == "nube-falsa"
+    assert _NubeFalsa.peticiones == 1
