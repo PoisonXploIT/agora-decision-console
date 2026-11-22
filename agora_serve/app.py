@@ -587,6 +587,18 @@ def create_app() -> FastAPI:
         if not elegible:
             raise HTTPException(status_code=422,
                                 detail=f"ningun backend soporta el tipo {question.type.value}")
+        # D2: la nube nunca se elige por enrutado automatico; hay que pedirla a mano.
+        explicit = bool(body.backends)
+        nubes = [n for n in elegible if registry[n].info().privacy == "cloud"]
+        if not explicit and nubes:
+            elegible = [n for n in elegible if n not in nubes]
+            if not elegible:
+                raise HTTPException(status_code=422,
+                                    detail="no hay backends locales: la nube hay que elegirla a mano")
+            if routing.get("backend") in nubes:
+                routing = {"backend": None,
+                           "motivo": "la nube solo se usa si se elige a mano",
+                           "fuente": "codigo"}
         # mock es determinista pero FALSO: solo se usa si no hay ningun modelo real.
         reales = [n for n in elegible if n != "mock"]
         sugerido = routing["backend"] if routing["backend"] in elegible else None
