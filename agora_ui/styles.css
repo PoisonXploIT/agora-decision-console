@@ -85,15 +85,16 @@ label.bloque { width: 100%; }
 label.grow { flex: 1; }
 
 select, textarea, input[type="text"] {
-  background: #0b1017;
+  background: var(--superficie-2);
   color: var(--texto);
-  border: 1px solid var(--linea);
-  border-radius: 8px;
-  padding: 8px 10px;
-  font: 13px/1.5 var(--mono);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--r-s);
+  padding: var(--e-2) var(--e-3);
+  min-height: 36px;
+  font: var(--t-s)/1.5 var(--f-ui);
 }
-textarea { resize: vertical; width: 100%; }
-select:focus, textarea:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15); }
+textarea { resize: vertical; width: 100%; font-family: var(--f-mono); }
+select:focus, textarea:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento); }
 
 .check { flex-direction: row; align-items: center; gap: 6px; color: var(--texto); font-size: 13px; }
 
