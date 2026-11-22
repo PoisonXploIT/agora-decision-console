@@ -6,7 +6,6 @@ fichero original y el destino queda con las dos movidas, en orden.
 from __future__ import annotations
 
 import subprocess
-from pathlib import Path
 
 import pytest
 

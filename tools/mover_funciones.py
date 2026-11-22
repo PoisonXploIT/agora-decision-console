@@ -64,7 +64,7 @@ def _extraer(origen: str, nombres: list[str]) -> tuple[str, list[str]]:
     for inicio, fin, _ in sorted(bloques, key=lambda b: b[0], reverse=True):
         nuevo = nuevo[:inicio] + nuevo[fin:]
     trozos = []
-    for inicio, fin, nombre in bloques:
+    for inicio, fin, _ in bloques:
         trozo = origen[inicio:fin].rstrip()
         trozos.append(trozo + "\n")
     return nuevo, trozos
