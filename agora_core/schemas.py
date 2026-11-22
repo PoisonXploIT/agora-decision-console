@@ -99,7 +99,7 @@ class BackendInfo(BaseModel):
     """Ficha publica de un backend (endpoint /backends)."""
 
     name: str
-    kind: str  # "mock" | "laya" | "jev" | "eikos"
+    kind: str  # "mock" | "laya" | "jev" | "chat"
     privacy: str  # "local" | "cloud"
     local: bool
     base_url: str | None = None

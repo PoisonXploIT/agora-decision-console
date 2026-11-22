@@ -106,7 +106,7 @@ class BadBackendUrl(ValueError):
 def validate_backend_url(url: str) -> str:
     """Normaliza y valida la URL de un backend.
 
-    - http: solo loopback (LAYAA, Eikos y servidores locales).
+    - http: solo loopback (LAYA y servidores locales).
     - https: solo hosts de la allowlist (JEV/TypeSafe y los que se anadan por env).
     - sin credenciales en la URL, sin query ni fragmento.
     """

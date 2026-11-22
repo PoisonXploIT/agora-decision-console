@@ -2,7 +2,7 @@ r"""chat_config.py - configuracion del LLM de chat (el traductor de lenguaje nat
 
 AGORA separa dos papeles:
 
-- **backend de decision**: LAYA / Eikos / JEV / mock / un chat local. Responde una
+- **backend de decision**: LAYA / JEV / mock / un chat local. Responde una
   pregunta ya tipada con una distribucion sobre los criterios.
 - **LLM de chat (traductor)**: convierte una frase en lenguaje natural en una
   `Question` tipada (id, type, prompt, criteria) y, si hace falta, elige quien
@@ -132,7 +132,6 @@ def scan() -> list[dict[str, Any]]:
         ("LM Studio", "http://127.0.0.1:1234"),
         ("vLLM", "http://127.0.0.1:8000"),
         ("LAYA", "http://127.0.0.1:8787"),
-        ("Eikos", "http://127.0.0.1:8901"),
     ]
     vivos = []
     for label, base in candidatos:

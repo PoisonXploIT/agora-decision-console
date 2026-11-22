@@ -127,7 +127,7 @@ class LayaAdapter(BackendAdapter):
             # La API cloud (TypeSafe/JEV) exige 'model'; laya-serve lo ignora.
             payload_obj["model"] = self.model
         if images:
-            # Eikos serve.py acepta 'images' (data URIs o base64); los demas lo ignoran.
+            # Otros servidores de modelo aceptan 'images' (data URIs o base64); los demas la ignoran.
             payload_obj["images"] = list(images)
         payload = json.dumps(payload_obj, ensure_ascii=False)
         headers = {"Content-Type": "application/json"}

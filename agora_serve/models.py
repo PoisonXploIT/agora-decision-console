@@ -8,7 +8,7 @@ con esta forma:
 
     {
       "laya":     {"starter": "C:\\\\ruta\\\\laya-serve.bat",   "probe": "http://127.0.0.1:8787/health"},
-      "eikos-4b": {"starter": "C:\\\\ruta\\\\eikos4b-serve.bat", "probe": "http://127.0.0.1:8901/health"}
+      "otro":     {"starter": "C:\\\\ruta\\\\otro-serve.bat", "probe": "http://127.0.0.1:8901/health"}
     }
 
 Solo se pueden lanzar lanzadores DECLARADOS aqui (nunca una ruta arbitraria
@@ -55,10 +55,9 @@ def local_models() -> dict[str, Any]:
 def _probe(url: str, timeout: float = 2.5) -> bool | None:
     """El servidor esta VIVO si responde 200 con JSON.
 
-    Antes bastaba con cualquier 200-499, y eso daba falso positivo: el buzon de
-    Piloop (8901) redirige a su login y la consola marcaba 'Eikos arriba' cuando
-    Eikos no esta instalado. Un 302 a una pagina HTML, un 404 o un texto plano
-    ya no cuentan.
+    Antes bastaba con cualquier 200-499, y eso daba falso positivo: un buzon que
+    redirige a su login dava 'arriba' cuando el modelo no estaba instalado. Un 302
+    a una pagina HTML, un 404 o un texto plano ya no cuentan.
     """
     if not url:
         return None

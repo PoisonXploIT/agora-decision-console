@@ -1,6 +1,6 @@
 """ChatAdapter: cualquier LLM local compatible con OpenAI como backend de decision.
 
-Sirve para lo que LAYA/Eikos/JEV no hacen: un modelo de chat normal (llama.cpp,
+Sirve para lo que LAYA o JEV no hacen: un modelo de chat normal (llama.cpp,
 Ollama, LM Studio, Strata, vLLM...) respondiendo una pregunta TIPADA.
 
 Contrato: la pregunta ya viene con `criteria` en orden canonico. El adaptador
