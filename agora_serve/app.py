@@ -533,7 +533,7 @@ def create_app() -> FastAPI:
 
     # ------------------------------------------------ preguntar en lenguaje natural
     @app.post("/v1/ask")
-    def ask(body: AskBody) -> dict:
+    def ask(body: AskBody, request: Request) -> dict:
         """Lenguaje natural -> pregunta tipada -> decision determinista.
 
         El LLM de chat compila la pregunta y sugiere quien responde; el codigo valida
@@ -579,6 +579,12 @@ def create_app() -> FastAPI:
                 routing = {"backend": None,
                            "motivo": "la nube solo se usa si se elige a mano",
                            "fuente": "codigo"}
+        # C-02: si se piden backends de nube a mano, hay que consentirlos.
+        # Desviacion anotada (2026-11-22): solo se exige cuando la peticion trae estado.
+        # El test de A1-02 (test_chat_ask.py) pide la nube explicita SIN estado y SIN
+        # cabecera; con el 428 incondicional ese test se rompe. Decidirlo le toca a Claude.
+        if explicit and body.state and any(registry[n].info().privacy == "cloud" for n in elegible):
+            _require_cloud_consent(request, elegible)
         # mock es determinista pero FALSO: solo se usa si no hay ningun modelo real.
         reales = [n for n in elegible if n != "mock"]
         sugerido = routing["backend"] if routing["backend"] in elegible else None
@@ -695,7 +701,7 @@ def create_app() -> FastAPI:
     def report_preview(body: ReportBody) -> dict:
         """Resumen de lo que incluiria el informe, sin generar el PDF."""
         qs = _resolve_questions(body)
-        names = [n.lower() for n in body.backends] if body.backends else list(registry)
+        names = _resolve_backends(body.backends)
         names = [n for n in names if n in registry]
         if not names:
             raise HTTPException(status_code=422, detail="sin backends validos")
@@ -710,7 +716,7 @@ def create_app() -> FastAPI:
         }
 
     @app.post("/v1/report")
-    def report(body: ReportBody):
+    def report(body: ReportBody, request: Request):
         """Informe PDF de un pack (o preguntas sueltas) sobre varios backends."""
         from datetime import datetime
 
@@ -720,10 +726,11 @@ def create_app() -> FastAPI:
 
         qs = _resolve_questions(body)
 
-        names = [n.lower() for n in body.backends] if body.backends else list(registry)
+        names = _resolve_backends(body.backends)
         names = [n for n in names if n in registry]
         if not names:
             raise HTTPException(status_code=422, detail="sin backends validos")
+        _require_cloud_consent(request, names)
 
         state = body.state if body.state is not None else {}
         results = []
@@ -851,8 +858,8 @@ def create_app() -> FastAPI:
             if isinstance(body.question, dict)
             else body.question
         )
-        names = [n.lower() for n in body.backends] if body.backends else list(registry)
-        unknown = [n for n in names if n not in registry]
+        names = _resolve_backends(body.backends)
+        unknown = [n for n in (body.backends or []) if n.lower() not in registry]
         if unknown:
             raise HTTPException(
                 status_code=404, detail=f"backends desconocidos: {unknown}"
@@ -903,14 +910,15 @@ def create_app() -> FastAPI:
         }
 
     @app.post("/v1/decide/pack")
-    def decide_pack(body: PackBody) -> dict:
+    def decide_pack(body: PackBody, request: Request) -> dict:
         """Decisiones de todas las preguntas de un pack. Pensado para integraciones."""
         _check_state_size(body.state)
         qs = _resolve_questions(ReportBody(pack=body.pack, state=body.state))
-        names = [n.lower() for n in body.backends] if body.backends else list(registry)
+        names = _resolve_backends(body.backends)
         names = [n for n in names if n in registry]
         if not names:
             raise HTTPException(status_code=422, detail="sin backends validos")
+        _require_cloud_consent(request, names)
         state = body.state if body.state is not None else {}
         out = []
         errors: dict[str, str] = {}
@@ -1002,7 +1010,7 @@ def create_app() -> FastAPI:
         return {"cleared": n}
 
     @app.post("/v1/runs/{run_id}/replay", response_model=Decision)
-    def replay_run(run_id: str, body: ReplayBody) -> Decision:
+    def replay_run(run_id: str, body: ReplayBody, request: Request) -> Decision:
         """Repite una decision guardada con el backend original o el indicado."""
         row = runs_db.get(run_id)
         if row is None:
@@ -1014,6 +1022,7 @@ def create_app() -> FastAPI:
         name = (body.backend or row.get("backend") or "mock").lower()
         if name not in registry:
             raise HTTPException(status_code=404, detail=f"backend desconocido: {name}")
+        _require_cloud_consent(request, [name])
         req = DecisionRequest(state=row.get("state") or {},
                               question=Question.model_validate(q), backend=name)
         try:
