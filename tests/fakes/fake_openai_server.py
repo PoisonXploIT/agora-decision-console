@@ -36,6 +36,8 @@ class FakeOpenAIHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/health":
             self._json(200, {"ok": True})
+        elif self.path == "/v1/models":
+            self._json(200, {"data": [{"id": "fake-chat-model"}]})
         else:
             self._json(404, {"error": "no encontrado"})
 
