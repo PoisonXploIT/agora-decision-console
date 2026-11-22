@@ -353,7 +353,7 @@ async function generarPregunta() {
     if (d.generado_por) {
       $("gen-info").textContent =
         `Generado por ${d.generado_por.model} en ${d.generado_por.url} ` +
-        `(${d.generado_por.tipo}). Los modelos de decision (LAYAA / Eikos / JEV) NO hacen esto: ` +
+        `(${d.generado_por.tipo}). Los modelos de decision (LAYA / JEV) NO hacen esto: ` +
         `solo clasifican sobre las opciones ya dadas.`;
     }
   } catch (e) {
@@ -362,7 +362,7 @@ async function generarPregunta() {
       "No se pudo generar. Ese paso lo hace el LLM de chat, que se configura en la pesta " +
       "Modelos (LLM traductor). Si esta apagado, levanta tu servidor local (llama.cpp :8080, " +
       "Ollama :11434, Strata :8080) y pulsa 'Detectar LLM locales'. Los modelos de decision " +
-      "(LAYAA / Eikos / JEV) no pueden compilar la pregunta: solo clasifican sobre las opciones " +
+      "(LAYA / JEV) no pueden compilar la pregunta: solo clasifican sobre las opciones " +
       "ya dadas. Puedes escribir el JSON a mano o usar un pack.";
   }
 }
