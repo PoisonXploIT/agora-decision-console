@@ -15,6 +15,7 @@ La respuesta JSON conserva el orden de insercion de las probabilidades
 """
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import re
@@ -22,8 +23,9 @@ import time
 import uuid
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
 from agora_adapters import MockAdapter
@@ -797,8 +799,27 @@ def create_app() -> FastAPI:
             headers={"Content-Disposition": f'inline; filename="agora-{slug}.pdf"'},
         )
 
+    def _require_cloud_consent(request: Request, names: list[str]) -> None:
+        """D2: el estado no sale a la nube sin confirmacion de la sesion.
+
+        Exento: quien llega con clave de servicio (una integracion que ya lo decidio).
+        """
+        if request.headers.get("X-AGORA-Cloud-OK", "").strip() == "1":
+            return
+        auth = request.headers.get("authorization", "")
+        bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+        if bearer and any(hmac.compare_digest(bearer, k) for k in security.api_keys()):
+            return
+        nubes = [n for n in names if registry[n].info().privacy == "cloud"]
+        if nubes:
+            host = urlsplit(registry[nubes[0]].info().base_url or "").netloc or "la nube"
+            raise HTTPException(
+                status_code=428,
+                detail=f"el estado saldría a {host}; confirma el envio a la nube",
+            )
+
     @app.post("/v1/decide", response_model=Decision)
-    def decide(body: DecisionRequest) -> Decision:
+    def decide(body: DecisionRequest, request: Request) -> Decision:
         _check_state_size(body.state)
         name = (body.backend or "mock").lower()
         if name not in registry:
@@ -806,6 +827,7 @@ def create_app() -> FastAPI:
                 status_code=404,
                 detail=f"backend desconocido {name!r}; disponibles: {sorted(registry)}",
             )
+        _require_cloud_consent(request, [name])
         t0 = time.monotonic()
         try:
             decision = registry[name].decide(body)
@@ -832,7 +854,7 @@ def create_app() -> FastAPI:
         return decision
 
     @app.post("/v1/decide/compare")
-    def compare(body: CompareBody) -> dict:
+    def compare(body: CompareBody, request: Request) -> dict:
         _check_state_size(body.state)
         question = (
             Question.model_validate(body.question)
@@ -845,6 +867,7 @@ def create_app() -> FastAPI:
             raise HTTPException(
                 status_code=404, detail=f"backends desconocidos: {unknown}"
             )
+        _require_cloud_consent(request, names)
         results: dict[str, Decision] = {}
         errors: dict[str, str] = {}
         for name in names:
