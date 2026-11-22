@@ -99,22 +99,23 @@ select:focus, textarea:focus { outline: none; border-color: var(--acento); box-s
 .check { flex-direction: row; align-items: center; gap: 6px; color: var(--texto); font-size: 13px; }
 
 button {
-  border-radius: 8px;
-  border: 1px solid var(--linea);
-  padding: 9px 16px;
-  font: 600 13px "Segoe UI", system-ui, sans-serif;
+  border-radius: var(--r-s);
+  border: 1px solid var(--borde-control);
+  padding: var(--e-2) var(--e-4);
+  min-height: 36px;
+  font: 600 var(--t-s) var(--f-ui);
   cursor: pointer;
-  transition: transform .05s ease, filter .15s ease;
+  transition: transform .05s ease, filter var(--dur) ease;
 }
 button:active { transform: translateY(1px); }
+button:disabled { opacity: .5; cursor: not-allowed; }
 button.primary {
-  background: linear-gradient(90deg, var(--acento), var(--acento2));
-  color: #08131c;
+  background: var(--acento);
+  color: var(--acento-texto);
   border: none;
-  margin-left: auto;
 }
 button.primary:hover { filter: brightness(1.08); }
-button.ghost { background: transparent; color: var(--texto); }
+button.ghost { background: transparent; color: var(--texto); border-color: transparent; }
 button.ghost:hover { border-color: var(--acento); color: var(--acento); }
 
 /* preguntas del pack */
@@ -192,7 +193,7 @@ button.ghost:hover { border-color: var(--acento); color: var(--acento); }
 .modelo .badge { font: 11px/1.4 var(--mono); border: 1px solid var(--linea); border-radius: 999px; padding: 1px 8px; }
 .modelo .badge.local { color: var(--ok); border-color: rgba(63,185,80,.4); }
 .modelo .badge.cloud { color: var(--aviso); border-color: rgba(210,153,34,.4); }
-.modelo .quitar { background: transparent; color: var(--error); border-color: rgba(248,81,73,.4); padding: 5px 10px; }
+.modelo .quitar { background: transparent; color: var(--error); border-color: var(--error); padding: var(--e-1) var(--e-2); }
 
 /* ---------------------------------------------------------------- mejoras UI */
 
@@ -224,7 +225,7 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible {
   cursor: pointer;
 }
 .tab:hover { color: var(--texto); }
-.tab.active { color: #08131c; background: linear-gradient(90deg, var(--acento), var(--acento2)); border-color: transparent; }
+.tab.active { color: var(--acento-texto); background: var(--acento); border-color: transparent; }
 
 /* el header puede envolver: era lo que forzaba 569 px en movil */
 .top { flex-wrap: wrap; }
