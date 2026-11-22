@@ -2,7 +2,8 @@
 
 async function jsonFetch(url, opts) {
   opts = opts || {};
-  const rutasDeNube = ["/v1/decide", "/v1/ask", "/v1/report", "/v1/runs/"];
+  const rutasDeNube = ["/v1/decide", "/v1/ask", "/v1/report", "/v1/runs/",
+                       "/v1/questions/from-text", "/v1/state/from-text"];
   if (rutasDeNube.some((p) => url.startsWith(p)) && sessionStorage.getItem("agora-nube-ok") === "1") {
     opts.headers = { ...(opts.headers || {}), "X-AGORA-Cloud-OK": "1" };
   }
