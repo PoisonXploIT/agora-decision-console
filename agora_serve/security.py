@@ -16,7 +16,9 @@ pero "solo localhost" no basta (DNS rebinding, otras pestanas, procesos locales)
 from __future__ import annotations
 
 import hmac
+import json
 import os
+import re
 import secrets
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -29,6 +31,7 @@ HEADER = "X-AGORA-Token"
 DEFAULT_HOSTS = {"localhost", "127.0.0.1", "::1", "testserver"}
 DEFAULT_API_HOSTS = {"api.typesafe.ai"}
 EXEMPT = {"/health"}
+HOSTS_FILE = "hosts_api.json"
 
 CSP = (
     "default-src 'self'; "
@@ -57,7 +60,55 @@ def allowed_hosts() -> set[str]:
 
 def allowed_api_hosts() -> set[str]:
     extra = os.environ.get("AGORA_ALLOWED_API_HOSTS", "")
-    return DEFAULT_API_HOSTS | {h.strip().lower() for h in extra.split(",") if h.strip()}
+    return DEFAULT_API_HOSTS | {h.strip().lower() for h in extra.split(",") if h.strip()} | hosts_ui()
+
+
+def hosts_ui() -> set[str]:
+    """Hostes autorizados desde la interfaz (fichero 0600 del perfil)."""
+    try:
+        data = json.loads((config_dir() / HOSTS_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    if isinstance(data, dict):
+        data = data.get("hosts", [])
+    return {str(h).strip().lower() for h in data if isinstance(h, (str, int)) and str(h).strip()}
+
+
+def _config_dir() -> Path:
+    d = os.environ.get("AGORA_CONFIG_DIR")
+    return Path(d) if d else (Path.home() / ".agora")
+
+
+def anadir_host_api(host: str) -> str:
+    """Añade un host de nube a la allowlist. Solo nombre de host, nunca una URL.
+
+    Rechaza IPs, localhost, *.local, *.internal, hosts sin punto y cualquier
+    cosa con esquema, ruta o puerto. Escribe el fichero con permisos 0600.
+    """
+    h = (host or "").strip().lower()
+    if not h:
+        raise ValueError("el host esta vacio")
+    if any(c in h for c in (":", "/", " ", "\t", "\n", "@", "?", "#")):
+        raise ValueError("se permite solo el nombre del host, sin esquema, puerto ni ruta")
+    if "." not in h:
+        raise ValueError("el host debe ser un dominio con punto (p. ej. api.ejemplo.com)")
+    if not re.match(r"^[a-z0-9][a-z0-9.-]*$", h):
+        raise ValueError("el host contiene caracteres no permitidos")
+    if re.match(r"^\d{1,3}(\.\d{1,3}){3}$", h):
+        raise ValueError("no se permiten direcciones IP")
+    if h in ("localhost", "localhost.localdomain") or h.startswith("127."):
+        raise ValueError("localhost ya esta permitido; no hace falta autorizarlo")
+    if h.endswith(".local") or h.endswith(".internal") or h.endswith(".lan"):
+        raise ValueError("los hosts locales o internos no se autorizan como nube")
+    path = config_dir() / HOSTS_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    actuales = sorted(hosts_ui() | {h})
+    path.write_text(json.dumps({"hosts": actuales}, indent=2), encoding="utf-8")
+    try:
+        path.chmod(0o600)
+    except OSError:
+        pass
+    return h
 
 
 def api_keys() -> set[str]:
@@ -196,7 +247,12 @@ def install(app) -> None:
             ok_session = hmac.compare_digest(_presented_token(request), token)
             auth = request.headers.get("authorization", "")
             bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
-            ok_key = bool(bearer) and any(hmac.compare_digest(bearer, k) for k in api_keys())                 and apikey_allowed(request.method, request.url.path)
+            ok_key = bool(bearer) and any(hmac.compare_digest(bearer, k) for k in api_keys())
+            if ok_key and not apikey_allowed(request.method, request.url.path):
+                return JSONResponse(
+                    {"detail": "la clave de servicio no puede administrar la consola"},
+                    status_code=403,
+                )
             if not (ok_session or ok_key):
                 return JSONResponse(
                     {"detail": "Falta credencial: cookie de sesion (X-AGORA-Token) o "
