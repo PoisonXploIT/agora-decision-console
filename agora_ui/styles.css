@@ -1,27 +1,24 @@
-/* AGORA UI - tema oscuro de consola, sin build. */
+/* AGORA UI - los valores salen de tokens.css (A3-01). Aquí solo quedan alias
+   de los tokens y lo que no tiene token propio. */
 :root {
-  --bg: #0d1117;
-  --panel: #151b23;
-  --panel2: #1b222c;
-  --linea: #26303b;
-  --texto: #e6edf3;
-  --muted: #8b949e;
-  --acento: #38bdf8;
-  --acento2: #22d3ee;
-  --ok: #3fb950;
-  --aviso: #d29922;
-  --error: #f85149;
-  --gana: #2ea043;
-  --mono: "Cascadia Code", "Consolas", "JetBrains Mono", ui-monospace, monospace;
+  --bg: var(--fondo);
+  --panel: var(--superficie);
+  --panel2: var(--superficie-2);
+  --linea: var(--borde);
+  --muted: var(--texto-2);
+  --mono: var(--f-mono);
+  /* sin token propio: se aliasan para no inventar valores */
+  --acento2: var(--acento);
+  --gana: var(--ok);
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: radial-gradient(1200px 600px at 20% -10%, #14202c 0%, var(--bg) 55%);
+  background: var(--fondo);
   color: var(--texto);
-  font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+  font: var(--t-m)/1.5 var(--f-ui);
 }
 
 /* cabecera */
