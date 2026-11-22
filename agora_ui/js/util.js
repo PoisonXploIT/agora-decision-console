@@ -84,3 +84,10 @@ function descargarJson(run) {
   a.click();
   URL.revokeObjectURL(a.href);
 }
+
+function aplicarAnchos(root) {
+  if (!root) return;
+  root.querySelectorAll(".barra-fill").forEach((el) => {
+    el.style.width = (Number(el.dataset.ancho) || 0) + "%";
+  });
+}

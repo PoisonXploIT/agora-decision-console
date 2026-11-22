@@ -20,14 +20,6 @@ const MUESTRAS = {
 let PACKS = [];
 let BACKENDS = [];
 
-function aplicarAnchos(root) {
-  if (!root) return;
-  root.querySelectorAll(".barra-fill").forEach((el) => {
-    el.style.width = (Number(el.dataset.ancho) || 0) + "%";
-  });
-}
-
-
 let CATALOG = [];
 
 function initTabs() {
@@ -89,3 +81,58 @@ let HIST = [];
 let COMPARANDO = false;
 let ABORTAR_CMP = false;
 
+/* ------------------------------------------------------------- inicio */
+
+document.addEventListener("DOMContentLoaded", () => {
+  // 1) enlaces y estado inmediato: la UI responde aunque el catalogo tarde
+  initTabs();
+  chip("chip-parte", $("parte").value);
+  marcarServicio();
+
+  $("m-preset").addEventListener("change", aplicarPreset);
+  $("parte").addEventListener("change", () => {
+    chip("chip-parte", $("parte").value);
+    cargarPacks().catch((e) => ($("traza").textContent = String(e)));
+  });
+  $("pack").addEventListener("change", () => renderPreguntas(packActual()));
+  $("ejemplo").addEventListener("click", () => {
+    const pack = packActual();
+    $("estado").value = pack && MUESTRAS[pack.name]
+      ? MUESTRAS[pack.name]
+      : '{"ejemplo": "no hay muestra para este pack"}';
+  });
+  $("generar").addEventListener("click", generarPregunta);
+  $("ask").addEventListener("click", preguntar);
+  $("estado-gen").addEventListener("click", generarEstado);
+  $("estado-copy").addEventListener("click", copiarEstado);
+  $("c-save").addEventListener("click", guardarChat);
+  $("c-scan").addEventListener("click", escanearChat);
+  $("informe").addEventListener("click", abrirInforme);
+  $("rep-pack").addEventListener("change", previsualizarInforme);
+  $("rep-backends").addEventListener("change", previsualizarInforme);
+  $("rep-download").addEventListener("click", (ev) => {
+    ev.preventDefault();
+    descargarInforme().finally(() => $("report-dialog").close());
+  });
+  $("hist-refresh").addEventListener("click", () => cargarHistorial());
+  $("hist-csv").addEventListener("click", exportarCsv);
+  $("hist-clear").addEventListener("click", vaciarHistorial);
+  $("logs-refresh").addEventListener("click", cargarLogs);
+  $("int-refresh").addEventListener("click", cargarIntegraciones);
+  $("logs-box").addEventListener("toggle", () => { if ($("logs-box").open) cargarLogs(); });
+  $("cancelar-cmp").addEventListener("click", () => { ABORTAR_CMP = true; });
+  document.querySelectorAll("#nl-ejemplos [data-ej]").forEach((b) =>
+    b.addEventListener("click", () => { $("nl").value = b.dataset.ej; })
+  );
+  $("m-add").addEventListener("click", addModelo);
+  $("decidir").addEventListener("click", decidir);
+  cargarHistorial(true);
+
+  // 2) datos en segundo plano
+  cargarBackends().catch((e) => { $("traza").textContent = String(e); });
+  cargarPacks().catch((e) => { $("traza").textContent = String(e); });
+  cargarCatalogo(true).catch((e) => { $("traza").textContent = String(e); });
+  cargarChatConfig().catch((e) => { $("c-msg").textContent = "error: " + e.message; });
+  cargarIntegraciones();
+  initPolling();
+});
