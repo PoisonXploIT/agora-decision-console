@@ -56,35 +56,6 @@ async function jsonFetch(url, opts) {
 }
 
 /* Dialogo de confirmacion (botones + Escape; sin depender del evento close). */
-function confirmAction(title, text) {
-  return new Promise((resolve) => {
-    const dlg = $("confirm");
-    $("confirm-title").textContent = title;
-    $("confirm-text").textContent = text;
-    const buttons = [...dlg.querySelectorAll("button[value]")];
-    const finish = (value) => {
-      buttons.forEach((b) => b.removeEventListener("click", b._onClick));
-      dlg.removeEventListener("cancel", onCancel);
-      dlg.close();
-      resolve(value === "ok");
-    };
-    const onCancel = (ev) => { ev.preventDefault(); finish("cancel"); };
-    buttons.forEach((b) => {
-      b._onClick = (ev) => { ev.preventDefault(); finish(b.value); };
-      b.addEventListener("click", b._onClick);
-    });
-    dlg.addEventListener("cancel", onCancel);
-    dlg.showModal();
-  });
-}
-
-function esc(s) {
-  const d = document.createElement("div");
-  d.textContent = String(s);
-  return d.innerHTML;
-}
-
-/* Las barras se ajustan por CSSOM (data-ancho): la CSP prohíbe el estilo inline */
 function aplicarAnchos(root) {
   if (!root) return;
   root.querySelectorAll(".barra-fill").forEach((el) => {
@@ -92,16 +63,6 @@ function aplicarAnchos(root) {
   });
 }
 
-
-function chip(id, texto, estado) {
-  const el = $(id);
-  if (!el) return;
-  el.textContent = texto;
-  el.classList.remove("ok", "err");
-  if (estado) el.classList.add(estado);
-}
-
-/* ---------------------------------------------------------------- carga */
 
 async function cargarBackends() {
   const body = await jsonFetch("/backends");
@@ -592,14 +553,6 @@ function comparacion(pregunta, entradas) {
   </div>`;
 }
 
-function argmaxDe(probs) {
-  let best = null, bp = -1;
-  for (const [k, v] of Object.entries(probs)) if (v > bp) { bp = v; best = k; }
-  return best;
-}
-
-/* ------------------------------------------------------------ decidir */
-
 function preguntasActivas() {
   if ($("usar-manual").checked) {
     const q = JSON.parse($("manual").value);
@@ -840,19 +793,6 @@ let HIST = [];
 let COMPARANDO = false;
 let ABORTAR_CMP = false;
 
-function argmaxProbs(probs) {
-  let best = "—", bp = -1;
-  for (const [k, v] of Object.entries(probs || {})) {
-    if (v > bp) { bp = v; best = k; }
-  }
-  return best;
-}
-
-function horaCorta(ts) {
-  if (!ts) return "—";
-  return new Date(ts * 1000).toLocaleTimeString("es-ES");
-}
-
 async function cargarHistorial(silencioso = false) {
   try {
     const d = await jsonFetch("/v1/runs?limit=200");
@@ -939,15 +879,6 @@ async function borrarRun(id) {
   }
 }
 
-function descargarJson(run) {
-  const blob = new Blob([JSON.stringify(run, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `agora-run-${run.id}.json`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-
 function exportarCsv() {
   const filas = [["hora", "pregunta", "backend", "veredicto", "latencia_ms"]];
   for (const r of HIST) {
@@ -977,16 +908,6 @@ async function vaciarHistorial() {
   } catch (e) {
     $("hist-msg").textContent = "error: " + e.message;
   }
-}
-
-function filaTabla(celdas) {
-  const tr = document.createElement("tr");
-  for (const c of celdas) {
-    const td = document.createElement("td");
-    td.textContent = c;
-    tr.appendChild(td);
-  }
-  return tr;
 }
 
 async function cargarIntegraciones() {
@@ -1063,11 +984,6 @@ async function cargarLogs() {
 }
 
 /* ---------------------------------------------------------- informe PDF */
-
-function slug(txt) {
-  return String(txt || "informe").toLowerCase()
-    .normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "informe";
-}
 
 async function abrirInforme() {
   const dlg = $("report-dialog");
