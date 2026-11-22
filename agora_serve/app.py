@@ -562,10 +562,11 @@ def create_app() -> FastAPI:
         return {"ok": True, "backends": list(registry)}
 
     @app.post("/v1/questions/from-text")
-    def question_from_text(body: FromTextBody) -> dict:
+    def question_from_text(body: FromTextBody, request: Request) -> dict:
         """Convierte una instruccion en lenguaje natural en una pregunta tipada."""
         from agora_serve.questions import ChatError, chat_info, from_text
 
+        _require_translator_consent(request)  # D-03
         try:
             q = from_text(body.text, default_type=body.type or "choice")
         except ChatError as e:
@@ -621,7 +622,7 @@ def create_app() -> FastAPI:
         }
 
     @app.post("/v1/state/from-text")
-    def state_from_text(body: StateFromTextBody) -> dict:
+    def state_from_text(body: StateFromTextBody, request: Request) -> dict:
         """Rellena el `state` a partir de una descripcion en lenguaje natural.
 
         El LLM traductor extrae los DATOS (comando, puerto, remitente, severidad...)
@@ -629,6 +630,7 @@ def create_app() -> FastAPI:
         """
         from agora_serve.questions import ChatError, chat_info, state_from_text
 
+        _require_translator_consent(request)  # D-03
         try:
             state = state_from_text(body.text)
         except ChatError as e:
@@ -656,6 +658,7 @@ def create_app() -> FastAPI:
         """
         from agora_serve.questions import ChatError, chat_info, compile_question
 
+        _require_translator_consent(request)  # D-03: el traductor puede ser de nube
         _check_state_size(body.state)
         candidatos = [n for n in registry if n != "chat"]
         if body.backends:
@@ -927,6 +930,30 @@ def create_app() -> FastAPI:
                 status_code=428,
                 detail=f"el estado saldría a {host}; confirma el envio a la nube",
             )
+
+    def _require_translator_consent(request: Request) -> None:
+        """D-03: si quien traduce el lenguaje natural es de nube, el texto necesita consentimiento.
+
+        Exento igual que D2: cabecera `X-AGORA-Cloud-OK: 1` o clave de servicio.
+        La UI ya repite con la cabecera en /v1/ask (C-04); las dos rutas from-text
+        quedan pendientes de la tanda de interfaz.
+        """
+        from agora_serve import chat_config
+
+        cfg = chat_config.load()
+        if (cfg.get("privacidad") or "local") != "nube":
+            return
+        if request.headers.get("X-AGORA-Cloud-OK", "").strip() == "1":
+            return
+        auth = request.headers.get("authorization", "")
+        bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+        if bearer and any(hmac.compare_digest(bearer, k) for k in security.api_keys()):
+            return
+        host = urlsplit(cfg["url"] or "").netloc or "la nube"
+        raise HTTPException(
+            status_code=428,
+            detail=f"el texto saldria a {host}; confirma el envio a la nube",
+        )
 
     @app.post("/v1/decide", response_model=Decision)
     def decide(body: DecisionRequest, request: Request) -> Decision:
