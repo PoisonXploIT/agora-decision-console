@@ -35,7 +35,7 @@ from agora_core.schemas import (  # noqa: F401
     DecisionRequest,
     Question,
 )
-from agora_serve import integrations, logging_setup, metrics, runs_db, security
+from agora_serve import integrations, logging_setup, metrics, providers, runs_db, security
 
 
 class DecideBody(BaseModel):
@@ -132,43 +132,9 @@ class ReportBody(BaseModel):
     backends: list[str] | None = None
 
 
-# Catalogo de modelos conocidos: local (sin clave) o API cloud (con clave).
-CATALOG = [
-    {
-        "name": "laya",
-        "label": "LAYAA v2 (local, CPU)",
-        "kind": "http",
-        "base_url": "http://127.0.0.1:8787",
-        "needs_key": False,
-        "privacy": "local",
-    },
-    {
-        "name": "jev",
-        "label": "JEV / TypeSafe (cloud, API)",
-        "kind": "http",
-        "base_url": "https://api.typesafe.ai",
-        "model": "jev-1.13.0",
-        "needs_key": True,
-        "privacy": "cloud",
-    },
-    {
-        "name": "mock",
-        "label": "Mock (falso, sin modelo)",
-        "kind": "mock",
-        "base_url": None,
-        "needs_key": False,
-        "privacy": "local",
-    },
-    {
-        # Cualquier LLM local compatible con OpenAI, usado como backend de decision.
-        "name": "llm-local",
-        "label": "LLM local (OpenAI-compatible, :8080)",
-        "kind": "chat",
-        "base_url": "http://127.0.0.1:8080",
-        "needs_key": False,
-        "privacy": "local",
-    },
-]
+# Catalogo de modelos: sale de providers.py (B-01), ya no esta escrito a fuego.
+# Se van el "LAYAA v2" mal escrito y el LLM de chat :8099 (muerto).
+CATALOG = providers.catalogo_compat()
 
 
 MAX_STATE_BYTES = 64_000
@@ -352,6 +318,27 @@ def create_app() -> FastAPI:
             st = m.status(c["name"])
             out.append({**c, **{k: st[k] for k in ("configurado", "starter", "probe", "up")}})
         return {"catalog": out}
+
+    @app.get("/v1/providers/presets")
+    def providers_presets() -> dict:
+        """Presets de proveedor, marcando los que ya estan registrados."""
+        hosts = {urlsplit(registry[n].info().base_url or "").netloc for n in registry}
+        out = []
+        for p in providers.presets():
+            host = urlsplit(p["base_url"]).netloc
+            out.append({**p, "registrado": bool(host) and host in hosts})
+        return {"count": len(out), "presets": out}
+
+    @app.get("/v1/providers/detect")
+    def providers_detect() -> dict:
+        """Servidores locales vivos (loopback), marcando los ya registrados."""
+        ya = {urlsplit(registry[n].info().base_url or "").netloc: n for n in registry}
+        encontrados = providers.detectar_locales()
+        for f in encontrados:
+            host = urlsplit(f["base_url"]).netloc
+            f["registrado"] = host in ya
+            f["nombre_registrado"] = ya.get(host)
+        return {"puertos": providers.puertos_por_defecto(), "detectados": encontrados}
 
     @app.post("/models/{name}/start")
     def model_start(name: str) -> dict:
