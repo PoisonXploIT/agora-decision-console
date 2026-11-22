@@ -6,6 +6,7 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
+from agora_adapters import chat
 from agora_serve import security
 from agora_serve.app import create_app
 
@@ -90,3 +91,57 @@ class TestToken:
             assert r2.status_code == 200
         finally:
             os.environ["AGORA_AUTH"] = "off"
+
+
+_pregunta = {"id": "q", "type": "choice", "prompt": "decide", "criteria": ["a", "b"]}
+
+
+class _NubeFalsa(chat.ChatAdapter):
+    """Backend de nube FALSO: no llama a internet, responde una decision fija."""
+
+    privacy = "cloud"
+
+    def _post(self, messages):
+        return '{"probabilities": [0.7, 0.3]}'
+
+
+def _registrar_nube(client: TestClient, monkeypatch) -> None:
+    monkeypatch.setattr(chat, "ChatAdapter", _NubeFalsa)
+    r = client.post("/backends", json={"name": "nube-falsa", "kind": "chat",
+                                       "base_url": "http://127.0.0.1:9999"})
+    assert r.status_code == 200
+
+
+class TestConsentimientoNube:
+    def test_decide_contra_nube_sin_cabecera_da_428(self, client: TestClient, monkeypatch):
+        _registrar_nube(client, monkeypatch)
+        r = client.post("/v1/decide", json={"backend": "nube-falsa", "question": _pregunta,
+                                            "state": {"cmd": "id"}})
+        assert r.status_code == 428
+        assert "nube" in r.json()["detail"]
+
+    def test_decide_contra_nube_con_cabecera_da_200(self, client: TestClient, monkeypatch):
+        _registrar_nube(client, monkeypatch)
+        r = client.post("/v1/decide", json={"backend": "nube-falsa", "question": _pregunta,
+                                            "state": {"cmd": "id"}},
+                        headers={"X-AGORA-Cloud-OK": "1"})
+        assert r.status_code == 200
+        assert r.json()["trace"]["privacy"] == "cloud"
+
+    def test_decide_contra_nube_con_clave_de_servicio_da_200(self, client, monkeypatch):
+        _registrar_nube(client, monkeypatch)
+        monkeypatch.setenv("AGORA_API_KEYS", "clave-de-prueba")
+        r = client.post("/v1/decide", json={"backend": "nube-falsa", "question": _pregunta,
+                                            "state": {"cmd": "id"}},
+                        headers={"Authorization": "Bearer clave-de-prueba"})
+        assert r.status_code == 200
+
+    def test_compare_contra_nube_sin_cabecera_da_428(self, client: TestClient, monkeypatch):
+        _registrar_nube(client, monkeypatch)
+        r = client.post("/v1/decide/compare", json={"question": _pregunta,
+                                                    "backends": ["nube-falsa"]})
+        assert r.status_code == 428
+
+    def test_decide_local_no_pide_consentimiento(self, client: TestClient):
+        r = client.post("/v1/decide", json={"backend": "mock", "question": _pregunta})
+        assert r.status_code == 200
