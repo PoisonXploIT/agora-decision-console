@@ -128,50 +128,32 @@
 
     <div id="vista-modelos" class="vista grid hidden">
     <section class="panel span2">
-      <h2>Modelos de decision <span class="muted">local o API</span></h2>
-      <h3 class="sec">Servidores locales <span class="muted">(arrancar / parar desde aqui)</span></h3>
-      <div id="servidores" class="modelos"></div>
-      <h3 class="sec">LLM traductor <span class="muted">(lenguaje natural -> JSON tipado)</span></h3>
-      <div class="fila mt">
-        <label class="grow">URL del LLM de chat
-          <input id="c-url" type="text" placeholder="http://127.0.0.1:8080" class="mono">
-        </label>
-        <label class="grow">Modelo
-          <select id="c-model"></select>
-        </label>
-        <label>Timeout (s)
-          <input id="c-timeout" type="number" min="1" max="600" value="180" class="mono w-num">
-        </label>
-      </div>
-      <div class="fila acciones">
-        <button id="c-save" class="primary" type="button">Guardar traductor</button>
-        <button id="c-scan" class="ghost" type="button">Detectar LLM locales</button>
-        <span class="muted" id="c-msg"></span>
-      </div>
-      <p class="muted" id="c-detected">LLM locales detectados: -</p>
+      <h2>Modelos <span class="muted">roles y modelos configurados</span></h2>
 
-      <h3 class="sec">Configurados</h3>
+      <div class="roles">
+        <label>Traductor (texto a JSON)
+          <select id="r-traductor"><option value="" disabled>Se configura en el siguiente paso</option></select>
+        </label>
+        <label>Decisor por defecto
+          <select id="r-decisor"><option value="" disabled>Se configura en el siguiente paso</option></select>
+        </label>
+        <span class="muted" id="roles-privacidad">privacidad: —</span>
+        <button id="r-save" class="primary" type="button">Guardar</button>
+        <span class="muted" id="r-msg"></span>
+      </div>
+
+      <h3 class="sec">Modelos configurados</h3>
       <div id="lista-backends" class="modelos"></div>
-      <div class="fila mt">
-        <label>Modelo
-          <select id="m-preset"></select>
-        </label>
-        <label>Nombre
-          <input id="m-nombre" type="text" placeholder="laya" class="mono">
-        </label>
-        <label class="grow">URL base
-          <input id="m-url" type="text" placeholder="http://127.0.0.1:8787" class="mono">
-        </label>
-        <label class="grow" id="m-key-label">Clave (solo cloud / API)
-          <input id="m-key" type="password" placeholder="JEV u otra API" class="mono">
-        </label>
+
+      <div class="fila acciones mt">
+        <button id="alta-btn" class="primary" type="button">Añadir modelo</button>
+        <span class="muted" id="alta-msg">En este equipo o en la nube.</span>
       </div>
-      <div class="fila acciones">
-        <button id="m-add" class="primary" type="button">Guardar modelo</button>
-        <span class="muted" id="m-msg"></span>
-      </div>
-      <p class="muted">Los modelos locales (LAYA) no usan clave: apuntan a su servidor local.
-      Los cloud (JEV) si, y la clave se guarda en tu perfil (nunca en el repo).</p>
+
+      <details class="registro" id="servidores">
+        <summary>Servidores locales <span class="muted">(arrancar / parar desde aquí)</span></summary>
+        <div id="servidores-lista" class="modelos"></div>
+      </details>
 
       <p class="muted" id="integraciones">integraciones: —</p>
 
@@ -267,6 +249,66 @@
       <div class="dialogo-acciones">
         <button class="ghost" value="cancel" type="submit">Cancelar</button>
         <button id="rep-download" class="primary" value="ok" type="submit">Descargar PDF</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="alta-modelo" class="dialogo" aria-labelledby="alta-title">
+    <form method="dialog">
+      <h2 id="alta-title">Añadir modelo</h2>
+      <div class="segmentado" role="tablist" aria-label="Dónde está el modelo">
+        <button class="tab active" type="button" role="tab" id="alta-tab-local"
+          aria-selected="true" aria-controls="alta-local">En este equipo</button>
+        <button class="tab" type="button" role="tab" id="alta-tab-nube"
+          aria-selected="false" aria-controls="alta-nube">En la nube</button>
+      </div>
+      <div id="alta-local" role="tabpanel">
+        <div class="fila acciones">
+          <button id="c-scan" class="ghost" type="button">Detectar</button>
+          <span class="muted" id="c-msg"></span>
+        </div>
+        <div id="detectados" class="modelos"></div>
+        <p class="muted" id="c-detected">LLM locales detectados: -</p>
+      </div>
+      <div id="alta-nube" role="tabpanel" hidden>
+        <div class="fila">
+          <label>Preset <select id="m-preset"></select></label>
+          <label>Nombre <input id="m-nombre" type="text" placeholder="openrouter"></label>
+          <label class="grow">URL base
+            <input id="m-url" type="text" placeholder="https://openrouter.ai/api/v1" class="mono">
+          </label>
+          <label class="grow">Modelo
+            <input id="m-model" type="text" placeholder="identificador del modelo" class="mono">
+          </label>
+        </div>
+        <p class="muted" id="m-key-env">Variable de clave: — (estado: sin comprobar)</p>
+        <p class="muted" id="m-key-host">Host a autorizar: —</p>
+        <details class="registro">
+          <summary>Avanzado: clave pegada</summary>
+          <label id="m-key-label">Clave (se guarda en tu perfil, 0600)
+            <input id="m-key" type="password" placeholder="JEV u otra API" class="mono">
+          </label>
+        </details>
+        <div class="fila acciones">
+          <button id="m-add" class="primary" type="button">Guardar modelo</button>
+          <span class="muted" id="m-msg"></span>
+        </div>
+      </div>
+      <details class="registro">
+        <summary>Avanzado: traductor por URL</summary>
+        <div class="fila">
+          <label class="grow">URL del LLM de chat
+            <input id="c-url" type="text" placeholder="http://127.0.0.1:8080" class="mono">
+          </label>
+          <label>Modelo <select id="c-model"></select></label>
+          <label>Timeout (s)
+            <input id="c-timeout" type="number" min="1" max="600" value="180" class="w-num">
+          </label>
+        </div>
+        <button id="c-save" class="primary" type="button">Guardar traductor</button>
+      </details>
+      <div class="dialogo-acciones">
+        <button class="ghost" value="cancel" type="submit">Cerrar</button>
       </div>
     </form>
   </dialog>
