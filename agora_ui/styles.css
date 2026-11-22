@@ -120,8 +120,16 @@ button.primary {
   border: none;
 }
 button.primary:hover { filter: brightness(1.08); }
-button.ghost { background: transparent; color: var(--texto); border-color: transparent; }
-button.ghost:hover { border-color: var(--acento); color: var(--acento); }
+button.ghost {
+  background: transparent;
+  color: var(--texto);
+  border: 1px solid var(--borde-control);
+}
+button.ghost:hover, button.ghost:focus {
+  background: var(--superficie-2);
+  border-color: var(--acento);
+  color: var(--acento);
+}
 
 /* preguntas del pack */
 .preguntas { display: flex; flex-direction: column; gap: 8px; }
@@ -278,9 +286,11 @@ pre { max-width: 100%; overflow: auto; }
 
 .chip-ej {
   padding: 4px 10px; font-size: 12px; border-radius: 999px;
-  border: 1px solid var(--linea); background: transparent; color: var(--muted);
+  border: 1px solid var(--borde-control); background: transparent; color: var(--muted);
 }
-.chip-ej:hover { color: var(--texto); border-color: var(--acento); }
+.chip-ej:hover, .chip-ej:focus {
+  background: var(--superficie-2); color: var(--texto); border-color: var(--acento);
+}
 
 .tabla-wrap { overflow: auto; max-height: 60vh; border: 1px solid var(--linea); border-radius: 10px; }
 .tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
