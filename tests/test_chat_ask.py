@@ -9,6 +9,8 @@ Cubre dos cosas nuevas:
 """
 from __future__ import annotations
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -237,3 +239,108 @@ def test_ask_con_nube_explicita_sin_consentimiento_y_sin_estado_da_428(client_si
     assert r.status_code == 428
     assert "nube" in r.json()["detail"]
     assert _NubeFalsa.peticiones == 0
+
+
+# -------------------------------------------------- D-04: traductor por backend y su consentimiento
+
+class _TraductorSinRed:
+    """Sustituye urllib.request.urlopen: no sale a la red y apunta quien llama.
+
+    `rec` es un dict con peticiones y autorizacion para comprobar la clave (D-04c).
+    """
+
+    def __init__(self, rec: dict):
+        self.rec = rec
+
+    def __call__(self, req, timeout=None):
+        self.rec["peticiones"] += 1
+        self.rec["autorizacion"] = req.get_header("Authorization")
+        contenido = '{"cmd": "ls", "severity": "baja"}'
+        payload = json.dumps({"choices": [{"message": {"content": contenido}}]}).encode()
+
+        class Resp:
+            status = 200
+
+            def read(self):
+                return payload
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        return Resp()
+
+
+def _traductor_de_nube(client, monkeypatch) -> dict:
+    """Registra un chat de host remoto y lo pone como traductor. Devuelve el registro."""
+    secreto = "clave-de-prueba-del-traductor-5678"
+    host = "nube-local" + ".test"
+    rec = {"peticiones": 0, "autorizacion": None}
+    monkeypatch.setenv("AGORA_ALLOWED_API_HOSTS", host)
+    monkeypatch.setenv("AGORA_CHAT_KEY", secreto)
+    monkeypatch.setattr(questions.urllib.request, "urlopen", _TraductorSinRed(rec))
+    monkeypatch.setattr(chat_config, "probe", lambda base_url=None, timeout=4.0: True)
+    monkeypatch.setattr(chat_config, "list_models", lambda base_url=None, timeout=8.0: [])
+    r = client.post("/backends", json={"name": "traductor-nube", "kind": "chat",
+                                       "base_url": "https://" + host + "/api"})
+    assert r.status_code == 200
+    assert r.json()["backend"]["privacy"] == "cloud"
+    r = client.put("/v1/chat/config", json={"backend": "traductor-nube",
+                                            "model": "modelo-falso"})
+    assert r.status_code == 200
+    return {"secreto": secreto, "rec": rec}
+
+
+def test_traductor_por_backend_local_registrado(client):
+    """D-04a: PUT /v1/chat/config con un chat local registrado; GET lo devuelve local."""
+    r = client.post("/backends", json={"name": "chat-local-d04", "kind": "chat",
+                                       "base_url": "http://127.0.0.1:9995"})
+    assert r.status_code == 200
+    r = client.put("/v1/chat/config", json={"backend": "chat-local-d04", "model": "mini"})
+    assert r.status_code == 200
+    cfg = client.get("/v1/chat/config").json()["config"]
+    assert cfg["backend"] == "chat-local-d04"
+    assert cfg["privacidad"] == "local"
+    assert cfg["base_url"] == "http://127.0.0.1:9995"
+
+
+def test_traductor_por_backend_que_no_es_chat_da_422(client):
+    r = client.put("/v1/chat/config", json={"backend": "mock"})
+    assert r.status_code == 422
+    assert "chat" in r.json()["detail"]
+
+
+def test_traductor_por_backend_inexistente_da_404(client):
+    r = client.put("/v1/chat/config", json={"backend": "no-existe-d04"})
+    assert r.status_code == 404
+
+
+def test_traductor_de_nube_sin_consentimiento_da_428(client, monkeypatch):
+    """D-03 y D-04c: el texto del usuario no sale a la nube sin confirmar."""
+    d = _traductor_de_nube(client, monkeypatch)
+    r = client.post("/v1/state/from-text", json={"text": "un comando bash"})
+    assert r.status_code == 428
+    assert "texto" in r.json()["detail"] and "nube" in r.json()["detail"]
+    assert d["rec"]["peticiones"] == 0
+    r2 = client.post("/v1/questions/from-text", json={"text": "clasifica un comando"})
+    assert r2.status_code == 428
+    assert d["rec"]["peticiones"] == 0
+
+
+def test_traductor_de_nube_con_consentimiento_envia_la_clave(client, monkeypatch):
+    """D-04c: con la cabecera, el traductor de nube recibe su clave del entorno."""
+    d = _traductor_de_nube(client, monkeypatch)
+    r = client.post("/v1/state/from-text", json={"text": "un comando bash"},
+                    headers={"X-AGORA-Cloud-OK": "1"})
+    assert r.status_code == 200
+    assert d["rec"]["peticiones"] >= 1
+    assert d["rec"]["autorizacion"] == "Bearer " + d["secreto"]
+
+
+def test_la_clave_del_traductor_no_aparece_en_el_config(client, monkeypatch):
+    """D-04d: GET /v1/chat/config dice si hay clave, nunca cual es."""
+    d = _traductor_de_nube(client, monkeypatch)
+    texto = client.get("/v1/chat/config").text
+    assert d["secreto"] not in texto
