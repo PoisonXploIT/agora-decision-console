@@ -305,6 +305,8 @@ async function preguntar() {
     if (sinTraductor(e)) {
       $("tarjetas").innerHTML = "";
       bloqueSinTraductor("tarjetas");
+      /* La linea del traductor no puede decir "vivo" mientras falla: se refresca. */
+      cargarChatConfig().catch(() => {});
     } else {
       $("tarjetas").innerHTML = `<p class="err">error: ${esc(e.message)}</p>`;
     }
