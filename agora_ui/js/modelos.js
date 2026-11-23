@@ -375,8 +375,8 @@ async function arrancarModelo(name) {
 async function pararModelo(name) {
   const ok = await confirmAction(
     "Detener " + name,
-    `Se ejecutara taskkill sobre el proceso que escuche en el puerto del modelo ${name}. ` +
-    "La accion queda registrada en el log de auditoria."
+    `Se ejecutará taskkill sobre el proceso que escuche en el puerto del modelo ${name}. ` +
+    "La acción queda registrada en el log de auditoría."
   );
   if (!ok) return;
   $("m-msg").textContent = `parando ${name}...`;
@@ -478,7 +478,7 @@ async function cargarChatConfig() {
     ? "traductor: vivo (" + (cfg.backend || cfg.base_url || "sin configurar") + ")"
     : "traductor: no accesible (" + (cfg.backend || cfg.base_url || "sin configurar") + ")";
   $("ask-info").textContent = `Traductor: ${cfg.base_url} modelo ${cfg.model || "(auto)"}. ` +
-    "El LLM compila la pregunta y propone quien responde; el codigo valida la propuesta.";
+    "El LLM compila la pregunta y propone quién responde; el código valida la propuesta.";
 }
 
 async function guardarChat() {
@@ -647,7 +647,7 @@ if (botonAlta) botonAlta.addEventListener("click", abrirAltaModelo);
 async function cargarLogs() {
   try {
     const d = await jsonFetch("/v1/logs?lines=120");
-    $("logs").textContent = (d.lines || []).join("\n") || "(sin lineas todavia)";
+    $("logs").textContent = (d.lines || []).join("\n") || "(sin líneas todavía)";
     $("logs-msg").textContent = "actualizado " + new Date().toLocaleTimeString("es-ES");
   } catch (e) {
     $("logs-msg").textContent = "error: " + e.message;
