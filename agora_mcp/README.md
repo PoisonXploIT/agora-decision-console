@@ -27,7 +27,7 @@ lo parsee.
 {
   "mcpServers": {
     "agora": {
-      "command": "C:/Users/Sammi/AI/agora/.venv/Scripts/python.exe",
+      "command": "<ruta-del-repo>/.venv/Scripts/python.exe",
       "args": ["-m", "agora_mcp"],
       "env": {
         "AGORA_URL": "http://127.0.0.1:8800",
