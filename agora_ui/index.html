@@ -30,6 +30,7 @@
       <span class="chip" id="chip-backends">backends</span>
       <span class="chip acento" id="chip-parte">GENERAL</span>
       <button class="chip" id="chip-tema" type="button" title="Cambiar tema (Claro, Oscuro o Sistema)">Tema: Sistema</button>
+      <button class="chip" id="chip-glosario" type="button" aria-label="Glosario de términos" title="Glosario: qué significa cada palabra de esta consola">Glosario</button>
     </div>
   </header>
 
@@ -346,6 +347,26 @@
         <button class="ghost" value="cancel" type="submit">Cerrar</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="glosario" class="dialogo" aria-labelledby="glosario-title">
+    <h2 id="glosario-title">Glosario</h2>
+    <dl class="glosario">
+      <dt>Estado</dt><dd>Los datos del caso que se evalúa; nunca una orden para el modelo.</dd>
+      <dt>Pregunta</dt><dd>Un juicio atómico con criterios escritos en orden canónico.</dd>
+      <dt>Pack</dt><dd>Plantilla de preguntas tipadas de una parte (GENERAL o SOC-SIEM).</dd>
+      <dt>choice</dt><dd>Tipo de pregunta: el modelo reparte probabilidad entre criterios cerrados.</dd>
+      <dt>score</dt><dd>Tipo de pregunta: cada criterio es un nivel y se reporta el valor esperado.</dd>
+      <dt>noul</dt><dd>Tipo de pregunta: el modelo propone una acción, no una probabilidad.</dd>
+      <dt>Traza</dt><dd>Backend, modelo, latencia y orden canónico con el que se respondió.</dd>
+      <dt>Orden canónico</dt><dd>Los criterios se leen siempre en el orden en que se escribieron.</dd>
+      <dt>Backend local</dt><dd>Un modelo de este equipo: el estado no sale de aquí.</dd>
+      <dt>Backend de nube</dt><dd>Un modelo externo: exige autorizar el host antes de enviar nada.</dd>
+      <dt>Backend demo</dt><dd>El simulador determinista de pruebas; sus resultados no los genera un modelo real.</dd>
+    </dl>
+    <div class="dialogo-acciones">
+      <button class="ghost" id="glosario-cerrar" type="button">Cerrar (Esc)</button>
+    </div>
   </dialog>
 
   <dialog id="confirm" class="dialogo" aria-labelledby="confirm-title">

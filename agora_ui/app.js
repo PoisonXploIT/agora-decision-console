@@ -154,4 +154,12 @@ document.addEventListener("DOMContentLoaded", () => {
   cargarIntegraciones();
   initPolling();
   initPie();
+
+  /* A6-04 (excepcion declarada, 5 lineas en app.js): el glosario se abre y se
+     cierra con el boton; Escape lo cierra solo porque es un <dialog>. */
+  const glosario = $("glosario");
+  if (glosario) {
+    $("chip-glosario").addEventListener("click", () => glosario.showModal());
+    $("glosario-cerrar").addEventListener("click", () => glosario.close());
+  }
 });
