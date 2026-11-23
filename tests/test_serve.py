@@ -27,6 +27,15 @@ def test_health(client):
     assert body["ok"] is True and "mock" in body["backends"]
 
 
+def test_health_trae_version(client):
+    # A6-00: el pie de la interfaz necesita la version del paquete.
+    # Sin `agora` instalado en el entorno de tests, el respaldo es 0.0.0-dev.
+    body = client.get("/health").json()
+    version = body.get("version")
+    assert isinstance(version, str) and version
+    assert version == "0.0.0-dev" or version.count(".") >= 1
+
+
 def test_backends_incluye_mock(client):
     r = client.get("/backends")
     assert r.status_code == 200

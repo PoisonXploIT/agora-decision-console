@@ -365,7 +365,13 @@ def create_app() -> FastAPI:
 
     @app.get("/health")
     def health() -> dict:
-        return {"ok": True, "service": "agora", "backends": list(registry)}
+        from importlib.metadata import PackageNotFoundError, version
+
+        try:
+            ver = version("agora")
+        except PackageNotFoundError:
+            ver = "0.0.0-dev"
+        return {"ok": True, "service": "agora", "version": ver, "backends": list(registry)}
 
     @app.get("/catalog")
     def catalog() -> dict:
