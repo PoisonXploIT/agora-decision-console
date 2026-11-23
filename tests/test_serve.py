@@ -29,11 +29,22 @@ def test_health(client):
 
 def test_health_trae_version(client):
     # A6-00: el pie de la interfaz necesita la version del paquete.
-    # Sin `agora` instalado en el entorno de tests, el respaldo es 0.0.0-dev.
     body = client.get("/health").json()
     version = body.get("version")
     assert isinstance(version, str) and version
     assert version == "0.0.0-dev" or version.count(".") >= 1
+
+
+def test_version_de_un_solo_sitio(client):
+    # R-01: /health y FastAPI declaran la misma version; sin paquete instalado
+    # se lee la linea version de pyproject.toml (0.1.0).
+    from agora_serve.app import version_del_paquete
+
+    declarada = version_del_paquete()
+    body = client.get("/health").json()
+    assert body["version"] == declarada
+    assert client.app.version == declarada
+    assert declarada == "0.1.0"
 
 
 def test_backends_incluye_mock(client):

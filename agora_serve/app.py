@@ -250,8 +250,26 @@ def _save_run(item: dict) -> None:
     runs_db.insert(item)
 
 
+# R-01: una sola fuente de versión para /health y FastAPI.
+# Python 3.10 no tiene tomllib: la línea version se lee con una expresión regular.
+def version_del_paquete() -> str:
+    """Versión del paquete agora, o la declarada en pyproject.toml."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        return version("agora")
+    except PackageNotFoundError:
+        pass
+    try:
+        texto = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf-8")
+    except OSError:
+        return "0.0.0-dev"
+    match = re.search(r'^version\s*=\s*"([^"]+)"', texto, re.MULTILINE)
+    return match.group(1) if match else "0.0.0-dev"
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="AGORA", version="0.0.1")
+    app = FastAPI(title="AGORA", version=version_del_paquete())
     security.install(app)
     logging_setup.setup_logging()
     app.state.log = logging_setup.get_logger()
@@ -365,13 +383,13 @@ def create_app() -> FastAPI:
 
     @app.get("/health")
     def health() -> dict:
-        from importlib.metadata import PackageNotFoundError, version
-
-        try:
-            ver = version("agora")
-        except PackageNotFoundError:
-            ver = "0.0.0-dev"
-        return {"ok": True, "service": "agora", "version": ver, "backends": list(registry)}
+        # R-01: la misma funcion que declara FastAPI; ya no hay dos cifras distintas.
+        return {
+            "ok": True,
+            "service": "agora",
+            "version": version_del_paquete(),
+            "backends": list(registry),
+        }
 
     @app.get("/catalog")
     def catalog() -> dict:
