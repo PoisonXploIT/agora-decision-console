@@ -169,6 +169,7 @@ function tarjetaAsk(data) {
     <h3>${esc(q.id || "pregunta")} <span class="muted">${esc(q.type || "")}</span></h3>
     <p class="preg">${esc(q.prompt || "")}</p>
     <p class="meta muted">criterios: ${(q.criteria || []).map(esc).join(" - ")}</p>
+    ${d ? bandas(d) : ""}
     ${d ? veredicto(d) : ""}
     ${prob}
     ${extra.length ? `<p class="extra">${extra.join(" &nbsp; ")}</p>` : ""}
@@ -224,7 +225,22 @@ async function preguntar() {
 
 /* ------------------------------------------------------------ render */
 
-/* A4-03: veredicto destacado antes de las barras. */
+/* A4-04: bandas de aviso dentro de la tarjeta. */
+function bandas(decision) {
+  const probs = Object.values(decision.probabilities || {});
+  const out = [];
+  if (decision.trace && decision.trace.backend === "mock") {
+    out.push('<div class="banda-demo">Resultado de prueba: no lo genera ningún modelo</div>');
+  }
+  if (probs.length > 1) {
+    const dif = Math.max(...probs) - Math.min(...probs);
+    if (dif < 0.10) {
+      out.push('<div class="banda-aviso">Distribución casi plana: el modelo no tiene datos para decidir; revisa el estado</div>');
+    }
+  }
+  return out.join("");
+}
+
 function veredicto(decision) {
   const probs = decision.probabilities || {};
   const orden = Object.entries(probs).sort((a, b) => b[1] - a[1]);
@@ -270,6 +286,7 @@ function tarjeta(decision, pregunta) {
   <div class="tarjeta">
     <h3>${esc(decision.question_id)}</h3>
     <p class="preg">${esc(pregunta ? pregunta.prompt : "")}</p>
+    ${bandas(decision)}
     ${veredicto(decision)}
     ${filas}
     ${extra.length ? `<p class="extra">${extra.join(" &nbsp; ")}</p>` : ""}
