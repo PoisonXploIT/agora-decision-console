@@ -92,6 +92,14 @@ function initPolling() {
   intervaloEstado = setInterval(refrescarEstado, 10000);
 }
 
+/* A6-08: el sondeo se para al caducar la sesion; solo se reactiva recargando. */
+function detenerSondeo() {
+  if (intervaloEstado) {
+    clearInterval(intervaloEstado);
+    intervaloEstado = null;
+  }
+}
+
 /* ------------------------------------------------- historial y registro */
 
 let HIST = [];

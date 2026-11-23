@@ -1,5 +1,28 @@
 /* AGORA UI - api (fase 2: vista correspondiente) */
 
+/* A6-08: si el servidor se reinicia, el token de sesion cambia y todo da 401.
+   Se avisa una sola vez, con una banda fija, y se para el sondeo hasta recargar. */
+let sesionCaducada = false;
+
+function avisarSesionCaducada() {
+  if (sesionCaducada) return;
+  sesionCaducada = true;
+  if (typeof detenerSondeo === "function") detenerSondeo();
+  const banda = document.createElement("div");
+  banda.id = "banda-sesion";
+  banda.className = "banda-aviso";
+  banda.setAttribute("role", "alert");
+  banda.textContent = "La sesión ha caducado (el servidor se ha reiniciado). Recarga la página. ";
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "ghost";
+  boton.textContent = "Recargar";
+  boton.addEventListener("click", () => window.location.reload());
+  banda.appendChild(boton);
+  document.body.prepend(banda);
+}
+
+
 async function jsonFetch(url, opts) {
   opts = opts || {};
   const rutasDeNube = ["/v1/decide", "/v1/ask", "/v1/report", "/v1/runs/",
@@ -8,6 +31,10 @@ async function jsonFetch(url, opts) {
     opts.headers = { ...(opts.headers || {}), "X-AGORA-Cloud-OK": "1" };
   }
   const r = await fetch(API + url, opts);
+  if (r.status === 401) {
+    avisarSesionCaducada();
+    throw new Error("401 sesión caducada");
+  }
   if (r.status === 428) {
     let detail = "";
     try {
