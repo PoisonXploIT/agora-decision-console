@@ -158,7 +158,7 @@ def _env_key(name: str, base_url: str = "") -> str:
     """Clave de un backend cloud desde el entorno del usuario.
 
     Orden: <NOMBRE>_API_KEY, AGORA_API_KEY y, si el host es TypeSafe,
-    TYPESAFE_API_KEY (la variable que Sammi ya tiene definida).
+    TYPESAFE_API_KEY (la variable de entorno del usuario ya definida).
     """
     var = (name or "").upper().replace("-", "_").replace(".", "_") + "_API_KEY"
     for candidate in (var, "AGORA_API_KEY", "TYPESAFE_API_KEY"):
