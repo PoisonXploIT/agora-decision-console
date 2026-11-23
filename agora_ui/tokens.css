@@ -43,6 +43,8 @@
   --r-s: 6px;
   --r-m: 10px;
   --r-l: 14px;
+  /* T-08: el radio de las pildoras y las barras ya no se escribe a mano */
+  --r-pildora: 999px;
   --sombra-1: 0 1px 3px rgba(0, 0, 0, 0.35);
   --dur: 150ms;
 

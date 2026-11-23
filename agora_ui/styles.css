@@ -6,7 +6,6 @@
   --panel2: var(--superficie-2);
   --linea: var(--borde);
   --muted: var(--texto-2);
-  --mono: var(--f-mono);
   /* sin token propio: se aliasan para no inventar valores */
   --acento2: var(--acento);
   --gana: var(--ok);
@@ -51,7 +50,7 @@ body {
   gap: var(--e-2);
   padding: var(--e-1) var(--e-2);
   border: 1px solid var(--borde-control);
-  border-radius: 999px;
+  border-radius: var(--r-pildora);
   font: var(--t-xs)/1.4 var(--f-ui);
   color: var(--texto-2);
   background: var(--superficie);
@@ -141,8 +140,8 @@ button.ghost:hover, button.ghost:focus {
   background: var(--superficie-2);
 }
 .pregunta .preg { margin: 0 0 6px; font-weight: 600; }
-.pregunta .meta { color: var(--muted); font: 12px/1.5 var(--mono); }
-.tipo { display: inline-block; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--linea); color: var(--acento); margin-right: 6px; }
+.pregunta .meta { color: var(--muted); font: 12px/1.5 var(--f-mono); }
+.tipo { display: inline-block; padding: 1px 7px; border-radius: var(--r-pildora); border: 1px solid var(--linea); color: var(--acento); margin-right: 6px; }
 
 /* tarjetas de resultado */
 .tarjetas { display: flex; flex-direction: column; gap: 14px; }
@@ -156,13 +155,13 @@ button.ghost:hover, button.ghost:focus {
 .tarjeta h3 { margin: 0 0 4px; font-size: 13px; }
 .tarjeta .preg { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
 .fila-prob { display: grid; grid-template-columns: minmax(120px, 34%) 1fr 58px; gap: 10px; align-items: center; margin: 5px 0; }
-.fila-prob .nombre { font: 12.5px/1.4 var(--mono); color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fila-prob .barra { height: 10px; background: var(--superficie-2); border: 1px solid var(--borde); border-radius: 999px; overflow: hidden; }
+.fila-prob .nombre { font: 12.5px/1.4 var(--f-mono); color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fila-prob .barra { height: 10px; background: var(--superficie-2); border: 1px solid var(--borde); border-radius: var(--r-pildora); overflow: hidden; }
 .fila-prob .barra > span { display: block; height: 100%; background: var(--borde); }
 .fila-prob.gana .barra > span { background: var(--acento); }
 .fila-prob.gana .nombre { color: var(--texto); font-weight: 700; }
-.fila-prob .valor { text-align: right; font: 12.5px/1.4 var(--mono); color: var(--muted); }
-.tarjeta .extra { margin: 10px 0 0; color: var(--muted); font: 12px/1.5 var(--mono); }
+.fila-prob .valor { text-align: right; font: 12.5px/1.4 var(--f-mono); color: var(--muted); }
+.tarjeta .extra { margin: 10px 0 0; color: var(--muted); font: 12px/1.5 var(--f-mono); }
 .tarjeta .extra b { color: var(--texto); }
 
 /* comparacion */
@@ -170,8 +169,8 @@ button.ghost:hover, button.ghost:focus {
 .cmp h3 { margin: 0 0 10px; font-size: 13px; }
 .cmp .cols { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .cmp .col { border: 1px solid var(--linea); border-radius: 10px; padding: 10px; background: var(--fondo); }
-.cmp .col h4 { margin: 0 0 8px; font: 700 12px/1.4 var(--mono); color: var(--acento); }
-.cmp .acuerdo { margin-top: 10px; color: var(--muted); font: 12px/1.5 var(--mono); }
+.cmp .col h4 { margin: 0 0 8px; font: 700 12px/1.4 var(--f-mono); color: var(--acento); }
+.cmp .acuerdo { margin-top: 10px; color: var(--muted); font: 12px/1.5 var(--f-mono); }
 .cmp .acuerdo .si { color: var(--ok); }
 .cmp .acuerdo .no { color: var(--aviso); }
 
@@ -186,7 +185,7 @@ button.ghost:hover, button.ghost:focus {
   border-radius: 8px;
   overflow: auto;
   max-height: 320px;
-  font: 12px/1.55 var(--mono);
+  font: 12px/1.55 var(--f-mono);
   color: var(--texto);
 }
 
@@ -202,8 +201,8 @@ button.ghost:hover, button.ghost:focus {
   padding: 10px 12px; background: var(--superficie-2);
 }
 .modelo .nom { font: 600 var(--t-s)/1.4 var(--f-ui); color: var(--texto); min-width: 120px; }
-.modelo .url { font: 12px/1.4 var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.modelo .badge { font: var(--t-xs)/1.4 var(--f-ui); border: 1px solid var(--linea); border-radius: 999px; padding: 1px var(--e-2); }
+.modelo .url { font: 12px/1.4 var(--f-mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.modelo .badge { font: var(--t-xs)/1.4 var(--f-ui); border: 1px solid var(--linea); border-radius: var(--r-pildora); padding: 1px var(--e-2); }
 .modelo .badge.local { color: var(--ok); border-color: var(--ok); }
 .modelo .badge.cloud { color: var(--nube); border-color: var(--nube); }
 .modelo .quitar { background: transparent; color: var(--error); border-color: var(--error); padding: var(--e-1) var(--e-2); }
@@ -223,7 +222,7 @@ button.ghost:hover, button.ghost:focus {
 .tarjeta-modelo .modelo-acciones { display: flex; gap: var(--e-2); flex-wrap: wrap; grid-column: 1 / -1; }
 .etiqueta {
   font: var(--t-xs)/1.4 var(--f-ui); color: var(--texto-2);
-  border: 1px solid var(--borde-control); border-radius: 999px;
+  border: 1px solid var(--borde-control); border-radius: var(--r-pildora);
   padding: 1px var(--e-2); background: var(--superficie);
 }
 .etiqueta-local { color: var(--ok); border-color: var(--ok); }
@@ -251,7 +250,7 @@ button.ghost:hover, button.ghost:focus {
   border: 1px solid var(--linea); border-radius: var(--r-m); background: var(--superficie);
 }
 .pestana {
-  border: 1px solid var(--linea); border-radius: 999px; background: transparent;
+  border: 1px solid var(--linea); border-radius: var(--r-pildora); background: transparent;
   color: var(--muted); padding: var(--e-2) var(--e-3);
   font: 600 var(--t-s)/1 var(--f-ui); cursor: pointer;
 }
@@ -265,7 +264,7 @@ button.ghost:hover, button.ghost:focus {
 .veredicto .veredicto-valor { font: 600 var(--t-m)/1.3 var(--f-mono); color: var(--texto-2); }
 .veredicto .confianza {
   font: var(--t-xs)/1.4 var(--f-ui); border: 1px solid var(--borde-control);
-  border-radius: 999px; padding: 1px var(--e-2); background: var(--superficie);
+  border-radius: var(--r-pildora); padding: 1px var(--e-2); background: var(--superficie);
 }
 .confianza-clara .confianza { color: var(--ok); border-color: var(--ok); }
 .confianza-media .confianza { color: var(--aviso); border-color: var(--aviso); }
@@ -287,7 +286,7 @@ button.ghost:hover, button.ghost:focus {
 .skip:focus { top: 12px; }
 
 .hidden { display: none !important; }
-.mono { font-family: var(--mono); }
+.mono { font-family: var(--f-mono); }
 .mt { margin-top: 12px; }
 
 /* foco visible en TODO control (antes solo select/textarea) */
@@ -301,7 +300,7 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible {
 /* pestanas */
 .tabs { display: flex; gap: 6px; padding: 12px 24px 0; }
 .tab {
-  border: 1px solid var(--linea); border-radius: 999px;
+  border: 1px solid var(--linea); border-radius: var(--r-pildora);
   background: transparent; color: var(--muted);
   padding: 7px 14px; font: 600 13px/1 var(--sans, system-ui);
   cursor: pointer;
@@ -366,7 +365,7 @@ pre { max-width: 100%; overflow: auto; }
 }
 
 .chip-ej {
-  padding: 4px 10px; font-size: 12px; border-radius: 999px;
+  padding: 4px 10px; font-size: 12px; border-radius: var(--r-pildora);
   border: 1px solid var(--borde-control); background: transparent; color: var(--muted);
 }
 .chip-ej:hover, .chip-ej:focus {
@@ -405,7 +404,7 @@ pre { max-width: 100%; overflow: auto; }
 .registro summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
 .logs {
   max-height: 240px; overflow: auto; margin: 8px 0 0;
-  font: 11.5px/1.5 var(--mono); color: var(--muted);
+  font: 11.5px/1.5 var(--f-mono); color: var(--muted);
   background: var(--superficie-2); border: 1px solid var(--linea);
   border-radius: 8px; padding: 10px; white-space: pre-wrap;
 }
