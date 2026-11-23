@@ -97,7 +97,7 @@ document.addEventListener("keydown", (ev) => {
 async function generarPregunta() {
   const texto = $("nl").value.trim();
   if (!texto) {
-    $("manual").value = "escribe una instruccion arriba";
+    $("manual").value = "escribe una instrucción arriba";
     return;
   }
   $("manual").value = "generando con el modelo local...";
@@ -180,7 +180,7 @@ function tarjetaAsk(data) {
       `<span class="valor">${v.toFixed(3)}</span></div>`).join("") : "";
   const extra = [];
   if (d && d.expected != null) extra.push(`esperado <b>${d.expected.toFixed(3)}</b>`);
-  if (d && d.action) extra.push(`accion <b>${esc(d.action)}</b>`);
+  if (d && d.action) extra.push(`acción <b>${esc(d.action)}</b>`);
   return `
   <div class="tarjeta">
     <h3>${esc(q.id || "pregunta")} <span class="muted">${esc(q.type || "")}</span></h3>
@@ -227,7 +227,7 @@ async function preguntar() {
       const cols = (d.decisions || []).map((dec) => compColumna(dec.trace.backend, dec, null)).join("");
       $("tarjetas").innerHTML = `<div class="cmp"><h3>${esc(d.question.id)} <span class="muted">${esc(d.question.prompt)}</span></h3>` +
         `<div class="cols">${cols}</div>` +
-        `<p class="acuerdo">acuerdo: <span class="${d.acuerdo_argmax ? "si" : "no"}">${d.acuerdo_argmax ? "si (" + esc(d.acuerdo_argmax) + ")" : "no"}</span></p>` +
+        `<p class="acuerdo">acuerdo: <span class="${d.acuerdo_argmax ? "si" : "no"}">${d.acuerdo_argmax ? "sí (" + esc(d.acuerdo_argmax) + ")" : "no"}</span></p>` +
         Object.entries(d.avisos || {}).filter(([, v]) => v)
           .map(([k, v]) => `<p class="err">${esc(k)}: ${esc(v)}</p>`).join("");
       aplicarAnchos($("tarjetas"));
@@ -311,7 +311,7 @@ function tarjeta(decision, pregunta) {
     .join("");
   const extra = [];
   if (decision.expected != null) extra.push(`esperado <b>${decision.expected.toFixed(3)}</b>`);
-  if (decision.action != null) extra.push(`accion <b>${esc(decision.action)}</b>`);
+  if (decision.action != null) extra.push(`acción <b>${esc(decision.action)}</b>`);
   return `
   <div class="tarjeta">
     <h3>${esc(decision.question_id)}</h3>
