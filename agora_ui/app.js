@@ -71,6 +71,7 @@ function initTabs() {
     if (vista === "integraciones") cargarIntegraciones();
   };
   tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.vista)));
+  window.addEventListener("hashchange", () => show(vistaDeUrl()));
   show(vistaDeUrl());
 }
 
