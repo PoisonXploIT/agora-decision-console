@@ -36,29 +36,26 @@ const PRUEBAS = {};  /* latencia y hora de la ultima prueba, por nombre */
 function renderModelos() {
   const cont = $("lista-backends");
   if (!cont) return;
-  const modelos = new Map();
-  for (const b of BACKENDS) {
-    modelos.set(b.name, {
-      name: b.name, label: b.name,
-      familia: b.kind === "chat" ? "chat" : b.kind === "mock" ? "demo" : "tipado",
-      privacidad: b.name === "mock" ? "demo" : (b.privacy === "cloud" ? "nube" : "local"),
+  /* B-11b: la lista sale solo de /backends. /catalog enriquece por nombre (lanzador
+     y estado del probe) a los ya registrados; los presets sin registrar no pintan
+     tarjeta: su sitio es el dialogo "Anadir modelo". */
+  const catalog = new Map(CATALOG.map((c) => [c.name, c]));
+  const lista = BACKENDS.map((b) => {
+    const c = catalog.get(b.name) || {};
+    const demo = b.name === "mock";
+    return {
+      name: b.name,
+      label: demo ? "Demo (resultados de prueba)" : (c.label || b.name),
+      familia: demo ? "demo" : (b.kind === "chat" ? "chat" : "tipado"),
+      privacidad: demo ? "demo" : (b.privacy === "cloud" ? "nube" : "local"),
       url: b.base_url || "",
       clave: (b.clave && b.clave.origen) || "ninguna",
-      clave_env: "", lanzador: "sin_lanzador", up: null,
-    });
-  }
-  for (const c of CATALOG) {
-    const m = modelos.get(c.name) || { name: c.name, clave: "ninguna", up: null };
-    m.label = c.label || m.label || c.name;
-    m.familia = c.familia || m.familia || "chat";
-    m.privacidad = m.privacidad || (c.privacy === "cloud" ? "nube" : "local");
-    m.url = m.url || c.base_url || "";
-    m.up = c.up;
-    m.lanzador = c.lanzador || (c.configurado ? "ok" : "sin_lanzador");
-    m.clave_env = c.clave_env || m.clave_env || "";
-    modelos.set(c.name, m);
-  }
-  const lista = [...modelos.values()];
+      clave_env: c.clave_env || "",
+      lanzador: c.lanzador || "sin_lanzador",
+      up: c.up === undefined ? null : c.up,
+      demo,
+    };
+  });
   if (!lista.length) {
     cont.innerHTML = '<p class="muted">(sin modelos)</p>';
     return;
@@ -81,7 +78,7 @@ function renderModelos() {
       <div class="modelo-nom">${esc(m.label)}</div>
       <div class="modelo-etiquetas">
         <span class="etiqueta etiqueta-${esc(m.privacidad)}">${esc(m.privacidad)}</span>
-        <span class="etiqueta">${esc(m.familia)}</span>
+        ${m.demo ? "" : `<span class="etiqueta">${esc(m.familia)}</span>`}
         <span class="estado estado-${esc(estado.replace(" ", "-"))}">${esc(estado)}</span>
       </div>
       <div class="modelo-datos">
