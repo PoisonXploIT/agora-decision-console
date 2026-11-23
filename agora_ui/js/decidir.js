@@ -94,22 +94,22 @@ async function generarPregunta() {
     });
     const q = d.question || {};
     if (!["choice", "score", "noul"].includes(q.type) || !Array.isArray(q.criteria) || !q.criteria.length) {
-      throw new Error("el LLM no devolvio una pregunta valida (type/criteria)");
+      throw new Error("el LLM no devolvió una pregunta válida (type/criteria)");
     }
     $("manual").value = JSON.stringify(q, null, 2);
     $("usar-manual").checked = true;
     if (d.generado_por) {
       $("gen-info").textContent =
         `Generado por ${d.generado_por.model} en ${d.generado_por.url} ` +
-        `(${d.generado_por.tipo}). Los modelos de decision (LAYA / JEV) NO hacen esto: ` +
+        `(${d.generado_por.tipo}). Los modelos de decisión (LAYA / JEV) no hacen esto: ` +
         `solo clasifican sobre las opciones ya dadas.`;
     }
   } catch (e) {
     $("manual").value = "error: " + e.message;
     $("gen-info").textContent =
-      "No se pudo generar. Ese paso lo hace el LLM de chat, que se configura en la pesta " +
-      "Modelos (LLM traductor). Si esta apagado, levanta tu servidor local (llama.cpp :8080, " +
-      "Ollama :11434, Strata :8080) y pulsa 'Detectar LLM locales'. Los modelos de decision " +
+      "No se pudo generar. Ese paso lo hace el LLM de chat, que se configura en la pestaña " +
+      "Modelos (LLM traductor). Si está apagado, levanta tu servidor local (llama.cpp :8080, " +
+      "Ollama :11434, Strata :8080) y pulsa Detectar en la pestaña Modelos. Los modelos de decisión " +
       "(LAYA / JEV) no pueden compilar la pregunta: solo clasifican sobre las opciones " +
       "ya dadas. Puedes escribir el JSON a mano o usar un pack.";
   }
@@ -184,6 +184,10 @@ async function preguntar() {
   let estado;
   try { estado = JSON.parse($("estado").value || "{}"); }
   catch (e) { $("tarjetas").innerHTML = `<p class="err">estado no es JSON: ${esc(e.message)}</p>`; return; }
+  const boton = $("ask");
+  boton.disabled = true;
+  boton.textContent = "Preguntando...";
+  $("salida-estado").setAttribute("aria-busy", "true");
   $("tarjetas").innerHTML = '<p class="vacio">Compilando la pregunta tipada...</p>';
   $("salida-estado").textContent = "preguntando";
   try {
@@ -213,13 +217,22 @@ async function preguntar() {
       $("traza").textContent = JSON.stringify(d.routing, null, 2);
     }
     const cb = d.compiled_by || {};
-    $("ask-info").textContent = `Compilada por ${cb.model || "(auto)"} en ${cb.url} (${cb.vivo ? "vivo" : "NO vivo"}). ` +
-      "El modelo de decision no inventa la pregunta: solo responde sobre los criterios dados.";
+    $("ask-info").textContent = `Compilada por ${cb.model || "(auto)"} en ${cb.url} (${cb.vivo ? "vivo" : "no accesible"}). ` +
+      "El modelo de decisión no inventa la pregunta: solo responde sobre los criterios dados.";
     $("salida-estado").textContent = "listo";
   } catch (e) {
     $("tarjetas").innerHTML = `<p class="err">error: ${esc(e.message)}</p>`;
     $("salida-estado").textContent = "error";
     $("salida-estado").className = "err";
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "Preguntar";
+    $("salida-estado").removeAttribute("aria-busy");
+    const titular = document.querySelector("#tarjetas .veredicto-titulo");
+    if (titular) {
+      titular.setAttribute("tabindex", "-1");
+      titular.focus();
+    }
   }
 }
 
@@ -337,13 +350,18 @@ function preguntasActivas() {
 
 async function decidir() {
   const salida = $("salida-estado");
+  const boton = $("decidir");
   salida.textContent = "";
+  /* A4-07: el boton primario se deshabilita mientras se decide */
+  boton.disabled = true;
+  boton.textContent = "Decidiendo...";
+  salida.setAttribute("aria-busy", "true");
   let estado;
   try {
     estado = JSON.parse($("estado").value || "{}");
   } catch (e) {
-    $("traza").textContent = "estado no es JSON valido: " + e.message;
-    salida.textContent = "estado invalido";
+    $("traza").textContent = "estado no es JSON válido: " + e.message;
+    salida.textContent = "estado inválido";
     salida.className = "err";
     return;
   }
@@ -351,7 +369,7 @@ async function decidir() {
   try {
     preguntas = preguntasActivas();
   } catch (e) {
-    $("tarjetas").innerHTML = `<p class="err">pregunta manual no es JSON valido: ${esc(e.message)}</p>`;
+    $("tarjetas").innerHTML = `<p class="err">pregunta manual no es JSON válido: ${esc(e.message)}</p>`;
     return;
   }
   if (!preguntas.length) {
@@ -398,7 +416,7 @@ async function decidir() {
           }
         }
         if (ABORTAR_CMP) {
-          bloques.push(`<p class="err">comparacion cancelada (${entradas.length}/${candidatos.length} backends)</p>`);
+          bloques.push(`<p class="err">comparación cancelada (${entradas.length}/${candidatos.length} backends)</p>`);
           break;
         }
         filasMatriz.push({ q, entradas });
@@ -416,11 +434,20 @@ async function decidir() {
     $("tarjetas").innerHTML = bloques.join("") + (comparar ? tablaMatriz(filasMatriz) : "");
     aplicarAnchos($("tarjetas"));
     $("traza").textContent = JSON.stringify(ultimaTraza, null, 2);
-    salida.textContent = ABORTAR_CMP ? "comparacion cancelada" : "listo";
+    salida.textContent = ABORTAR_CMP ? "comparación cancelada" : "listo";
   } catch (e) {
     $("tarjetas").innerHTML = `<p class="err">error: ${esc(e.message || e)}</p>`;
     salida.textContent = "error";
     salida.className = "err";
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "Decidir";
+    salida.removeAttribute("aria-busy");
+    const titular = document.querySelector("#tarjetas .veredicto-titulo");
+    if (titular) {
+      titular.setAttribute("tabindex", "-1");
+      titular.focus();
+    }
   }
 }
 
