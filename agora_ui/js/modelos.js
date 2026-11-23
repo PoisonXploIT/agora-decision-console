@@ -151,14 +151,100 @@ async function probarBackend(name) {
 async function cargarCatalogo(inicial = false) {
   const d = await jsonFetch("/catalog");
   CATALOG = d.catalog || [];
-  const previo = $("m-preset").value;
-  const presets = CATALOG.filter((c) => c.kind !== "chat");
-  $("m-preset").innerHTML =
-    presets.map((c) => `<option value="${esc(c.name)}">${esc(c.label)}</option>`).join("") +
-    '<option value="">personalizado...</option>';
-  if (previo) $("m-preset").value = previo;
+  await cargarPresets();
   if (inicial) aplicarPreset();  // no pisar lo que el usuario esta escribiendo
   renderServidores();
+}
+
+/* ------------------------------------------------ alta de nube (B-13) */
+
+let PRESETS = [];                    /* /v1/providers/presets */
+let HOSTS_AUTORIZADOS = new Set();   /* allowlist de nube real */
+
+function hostDe(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch (e) {
+    return "";
+  }
+}
+
+async function cargarHosts() {
+  try {
+    const d = await jsonFetch("/v1/providers/hosts");
+    HOSTS_AUTORIZADOS = new Set((d.hosts || []).map((h) => String(h.host).toLowerCase()));
+  } catch (e) {
+    HOSTS_AUTORIZADOS = new Set();
+  }
+}
+
+async function cargarPresets() {
+  const d = await jsonFetch("/v1/providers/presets");
+  PRESETS = d.presets || [];
+  await cargarHosts();
+  const sel = $("m-preset");
+  const previo = sel.value;
+  sel.innerHTML = PRESETS
+    .map((p) => `<option value="${esc(p.id)}">${esc(p.etiqueta)}</option>`).join("") +
+    '<option value="">personalizado...</option>';
+  if (previo) sel.value = previo;
+}
+
+/* Estado de la variable de clave y del host del preset elegido (B-13). */
+function estadoDeAltaNube(p) {
+  const env = $("m-key-env");
+  const hostPar = $("m-key-host");
+  const add = $("m-add");
+  if (!env || !hostPar || !add) return;
+  hostPar.innerHTML = "";
+  if (!p) {
+    env.textContent = "Variable de clave: — (estado: sin comprobar)";
+    hostPar.textContent = "Host a autorizar: —";
+    add.disabled = false;
+    return;
+  }
+  env.textContent = p.clave_env
+    ? `Variable de clave: ${p.clave_env}: ${p.clave_presente ? "presente" : "ausente"}`
+    : "Variable de clave: no hace falta (servidor local)";
+  if (p.privacidad !== "nube") {
+    hostPar.textContent = "Privacidad: local (loopback). Nada sale del equipo.";
+    add.disabled = false;
+    return;
+  }
+  const host = hostDe(p.base_url);
+  if (HOSTS_AUTORIZADOS.has(host)) {
+    hostPar.textContent = `Host autorizado: ${host}`;
+    add.disabled = false;
+    return;
+  }
+  hostPar.textContent = `Host sin autorizar: ${host}. AGORA no lo usará hasta que lo autorices.`;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "ghost";
+  btn.textContent = `Autorizar ${host}`;
+  btn.addEventListener("click", () => autorizarHost(host));
+  hostPar.appendChild(btn);
+  add.disabled = true;
+}
+
+async function autorizarHost(host) {
+  const ok = await confirmAction(
+    `Autorizar ${host}`,
+    `AGORA podrá enviar estados a ${host}. La autorización queda registrada en el log de auditoría.`
+  );
+  if (!ok) return;
+  try {
+    await jsonFetch("/v1/providers/hosts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ host, confirm: true }),
+    });
+    await cargarHosts();
+    estadoDeAltaNube(PRESETS.find((x) => x.id === $("m-preset").value));
+    $("m-msg").textContent = `host ${host} autorizado`;
+  } catch (e) {
+    $("m-msg").textContent = "error al autorizar: " + e.message;
+  }
 }
 
 function renderServidores() {
@@ -215,15 +301,21 @@ async function pararModelo(name) {
 }
 
 function aplicarPreset() {
-  const c = CATALOG.find((x) => x.name === $("m-preset").value);
-  if (!c) {
+  const p = PRESETS.find((x) => x.id === $("m-preset").value) ||
+            CATALOG.find((x) => x.name === $("m-preset").value);
+  if (!p) {
     $("m-key-label").style.display = "";
+    estadoDeAltaNube(null);
     return;
   }
-  $("m-nombre").value = c.name;
-  $("m-url").value = c.base_url || "";
-  $("m-key-label").style.display = c.needs_key ? "" : "none";
-  $("m-key").placeholder = c.needs_key ? "clave de la API" : "no hace falta (local)";
+  $("m-nombre").value = p.id || p.name;
+  $("m-url").value = p.base_url || "";
+  const necesitaClave = Boolean(p.clave_env || p.needs_key);
+  $("m-key-label").style.display = necesitaClave ? "" : "none";
+  $("m-key").placeholder = necesitaClave
+    ? "clave de la API (opcional si está en el entorno)"
+    : "no hace falta (local)";
+  estadoDeAltaNube(p);
 }
 
 async function addModelo() {
@@ -232,7 +324,8 @@ async function addModelo() {
     $("m-msg").textContent = "pon un nombre";
     return;
   }
-  const preset = CATALOG.find((x) => x.name === $("m-preset").value) || null;
+  const preset = PRESETS.find((x) => x.id === $("m-preset").value) ||
+                 CATALOG.find((x) => x.name === $("m-preset").value) || null;
   const kind = preset ? preset.kind : "http";
   const body = {
     name: nombre,
@@ -241,8 +334,13 @@ async function addModelo() {
     api_key: $("m-key").value.trim() || null,
     model: preset && preset.model ? preset.model : null,
   };
-  if (preset && preset.needs_key && !body.api_key) {
-    $("m-msg").textContent = "esta API necesita clave";
+  if (preset && preset.clave_env && !body.api_key && !preset.clave_presente) {
+    $("m-msg").textContent = `la variable ${preset.clave_env} no está en el entorno; ` +
+      "pega la clave en Avanzado o define la variable";
+    return;
+  }
+  if (preset && preset.privacidad === "nube" && !HOSTS_AUTORIZADOS.has(hostDe(preset.base_url))) {
+    $("m-msg").textContent = "autoriza primero el host de la nube";
     return;
   }
   $("m-msg").textContent = "guardando...";
