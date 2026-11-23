@@ -8,6 +8,9 @@ let H_TOTAL = 0;
 async function cargarHistorial(silencioso = false) {
   const params = new URLSearchParams({ limit: String(PAGINA), offset: String(H_OFFSET) });
   const sel = document.getElementById("hist-backend");
+  /* la lista de backends se rellena aqui: el codigo de nivel de fichero no puede
+     llamar a jsonFetch porque la constante API se define en app.js, que carga al final */
+  if (sel && sel.options.length <= 1) await rellenarFiltroBackends();
   if (sel && sel.value) params.set("backend", sel.value);
   try {
     const d = await jsonFetch("/v1/runs?" + params.toString());
