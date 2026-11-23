@@ -1,33 +1,40 @@
 /* AGORA UI - modelos (fase 2: vista correspondiente) */
 
+/* B-14: un mismo orden para el desplegable de Decidir y para el de Roles.
+   Cualquier modelo puede ser decisor; el demo es el ultimo (D3). */
+function ordenBackends(bds) {
+  const esDemo = (b) => b.name === "mock";
+  const locales = bds.filter((b) => !esDemo(b) && b.privacy === "local");
+  const nubes = bds.filter((b) => !esDemo(b) && b.privacy === "cloud");
+  const demo = bds.filter(esDemo);
+  return [...locales, ...nubes, ...demo];
+}
+
+function nombreVisible(b) {
+  if (b.name === "mock") return "Demo (resultados de prueba)";
+  return b.name + (b.privacy === "cloud" ? " · nube" : "");
+}
+
 async function cargarBackends() {
   const body = await jsonFetch("/backends");
   BACKENDS = body.backends || [];
   const sel = $("backend");
-  const decisiones = BACKENDS.filter((b) => b.kind !== "chat");
-  const esDemo = (b) => b.name === "mock";
-  const locales = decisiones.filter((b) => !esDemo(b) && b.privacy === "local");
-  const nubes = decisiones.filter((b) => !esDemo(b) && b.privacy === "cloud");
-  const demo = decisiones.filter(esDemo);
-  const etiqueta = (b) => (esDemo(b)
-    ? "Demo (resultados de prueba)"
-    : esc(b.name) + (b.privacy === "cloud" ? " · nube" : ""));
-  sel.innerHTML = [...locales, ...nubes, ...demo]
-    .map((b) => `<option value="${esc(b.name)}">${etiqueta(b)}</option>`)
+  const ordenados = ordenBackends(BACKENDS);
+  sel.innerHTML = ordenados
+    .map((b) => `<option value="${esc(b.name)}">${esc(nombreVisible(b))}</option>`)
     .join("");
   const recordado = localStorage.getItem("agora-backend");
-  if (recordado && decisiones.some((b) => b.name === recordado)) {
+  if (recordado && ordenados.some((b) => b.name === recordado)) {
     sel.value = recordado;
-  } else if (locales.length) {
-    sel.value = locales[0].name;
-  } else if (demo.length) {
-    sel.value = demo[0].name;
+  } else if (ordenados.length) {
+    sel.value = ordenados[0].name;
   }
   if (!sel._guardado) {
     sel._guardado = true;
     sel.addEventListener("change", () => localStorage.setItem("agora-backend", sel.value));
   }
   renderModelos();
+  fillRoles();
   chip("chip-backends", `${BACKENDS.length} backends`, BACKENDS.length ? "ok" : "err");
 }
 
@@ -100,22 +107,72 @@ function renderModelos() {
   cont.querySelectorAll("[data-stop]").forEach((btn) =>
     btn.addEventListener("click", () => pararModelo(btn.getAttribute("data-stop"))));
   cont.querySelectorAll("[data-decisor]").forEach((btn) =>
-    btn.addEventListener("click", () => usarComoDecisor(btn.getAttribute("data-decisor"))));
+    btn.addEventListener("click", () => setDecisor(btn.getAttribute("data-decisor"))));
   cont.querySelectorAll("[data-traductor]").forEach((btn) =>
-    btn.addEventListener("click", () => usarComoTraductor(btn.getAttribute("data-traductor"))));
+    btn.addEventListener("click", () => setTraductor(btn.getAttribute("data-traductor"))));
 }
 
-async function usarComoDecisor(name) {
-  try {
-    localStorage.setItem("agora-backend", name);
-    const sel = $("backend");
-    if (sel && sel.options.some((o) => o.value === name)) sel.value = name;
-    const msg = document.querySelector(`[data-test-msg="${name}"]`);
-    if (msg) msg.textContent = "decisor por defecto: " + name;
-  } catch (e) { /* almacenamiento bloqueado */ }
+/* ------------------------------------------------ roles (B-14) */
+
+let CHAT_BACKEND = "";                  /* traductor guardado en el perfil */
+let ROLES_BASE = { traductor: "", decisor: "" };
+
+function privacidadDe(name) {
+  const b = BACKENDS.find((x) => x.name === name);
+  if (!b) return "—";
+  if (b.name === "mock") return "demo";
+  return b.privacy === "cloud" ? "nube" : "local";
 }
 
-async function usarComoTraductor(name) {
+function refrescarRolesPrivacidad() {
+  const selT = $("r-traductor");
+  const selD = $("r-decisor");
+  if (!selT || !selD) return;
+  const partes = [`traductor: ${privacidadDe(selT.value)} · decisor: ${privacidadDe(selD.value)}`];
+  if (privacidadDe(selT.value) === "nube") {
+    const host = hostDe((BACKENDS.find((x) => x.name === selT.value) || {}).base_url || "");
+    partes.push(`el texto que escribas se enviará a ${host}`);
+  }
+  $("roles-privacidad").textContent = partes.join(" — ");
+}
+
+function rolesHanCambiado() {
+  return $("r-traductor").value !== ROLES_BASE.traductor ||
+         $("r-decisor").value !== ROLES_BASE.decisor;
+}
+
+function marcarGuardarRoles() {
+  $("r-save").disabled = !rolesHanCambiado();
+}
+
+function fillRoles() {
+  const selT = $("r-traductor");
+  const selD = $("r-decisor");
+  if (!selT || !selD) return;
+  const traductores = BACKENDS.filter((b) => b.kind === "chat");
+  selT.innerHTML = traductores.length
+    ? traductores.map((b) => `<option value="${esc(b.name)}">${esc(nombreVisible(b))}</option>`).join("")
+    : '<option value="" disabled>No hay ningún modelo de chat dado de alta</option>';
+  const decisores = ordenBackends(BACKENDS);
+  selD.innerHTML = decisores.length
+    ? decisores.map((b) => `<option value="${esc(b.name)}">${esc(nombreVisible(b))}</option>`).join("")
+    : '<option value="" disabled>No hay modelos configurados</option>';
+  const recordado = localStorage.getItem("agora-backend");
+  selD.value = recordado && decisores.some((b) => b.name === recordado)
+    ? recordado
+    : (decisores[0] ? decisores[0].name : "");
+  if (traductores.some((b) => b.name === CHAT_BACKEND)) selT.value = CHAT_BACKEND;
+  ROLES_BASE = { traductor: selT.value, decisor: selD.value };
+  if (!selT._guardado) {
+    selT._guardado = true;
+    selT.addEventListener("change", () => { marcarGuardarRoles(); refrescarRolesPrivacidad(); });
+    selD.addEventListener("change", () => { marcarGuardarRoles(); refrescarRolesPrivacidad(); });
+  }
+  refrescarRolesPrivacidad();
+  marcarGuardarRoles();
+}
+
+async function setTraductor(name) {
   const msg = document.querySelector(`[data-test-msg="${name}"]`);
   if (msg) msg.textContent = "poniendo el traductor...";
   try {
@@ -124,11 +181,45 @@ async function usarComoTraductor(name) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ backend: name }),
     });
-    if (msg) msg.textContent = d.vivo ? "traductor: " + name : "traductor guardado, sin respuesta";
+    CHAT_BACKEND = name;
+    const selT = $("r-traductor");
+    if (selT) selT.value = name;
+    ROLES_BASE.traductor = name;
+    marcarGuardarRoles();
+    refrescarRolesPrivacidad();
+    $("c-detected").textContent = d.vivo ? "traductor: vivo" : "traductor no accesible";
+    if (msg) msg.textContent = d.vivo ? `traductor: ${name} (vivo)` : `traductor ${name} guardado, sin respuesta`;
   } catch (e) {
     if (msg) msg.textContent = "error: " + e.message;
   }
 }
+
+function setDecisor(name) {
+  try {
+    localStorage.setItem("agora-backend", name);
+  } catch (e) { /* almacenamiento bloqueado */ }
+  const sel = $("backend");
+  if (sel && sel.options.some((o) => o.value === name)) sel.value = name;
+  const selD = $("r-decisor");
+  if (selD) selD.value = name;
+  ROLES_BASE.decisor = name;
+  marcarGuardarRoles();
+  refrescarRolesPrivacidad();
+  const msg = document.querySelector(`[data-test-msg="${name}"]`);
+  if (msg) msg.textContent = "decisor por defecto: " + name;
+}
+
+async function guardarRoles() {
+  const t = $("r-traductor").value;
+  const d = $("r-decisor").value;
+  $("r-msg").textContent = "guardando roles...";
+  if (t && t !== ROLES_BASE.traductor) await setTraductor(t);
+  if (d && d !== ROLES_BASE.decisor) setDecisor(d);
+  $("r-msg").textContent = "roles guardados";
+}
+
+const botonRoles = document.getElementById("r-save");
+if (botonRoles) botonRoles.addEventListener("click", guardarRoles);
 
 async function probarBackend(name) {
   const msg = document.querySelector(`[data-test-msg="${name}"]`);
@@ -369,17 +460,18 @@ async function delModelo(name) {
 async function cargarChatConfig() {
   const d = await jsonFetch("/v1/chat/config");
   const cfg = d.config || {};
+  CHAT_BACKEND = cfg.backend || "";
   $("c-url").value = cfg.base_url || "";
   $("c-timeout").value = cfg.timeout || 180;
   const models = d.models || [];
   $("c-model").innerHTML = (models.length ? models : [cfg.model || "(auto)"])
     .map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
   if (cfg.model) $("c-model").value = cfg.model;
-  $("c-msg").textContent = d.vivo ? "traductor vivo" : "traductor NO accesible";
-  $("c-detected").textContent = "LLM locales detectados: " +
-    ((d.detectados || []).length
-      ? (d.detectados || []).map((x) => `${x.label} ${x.base_url} (${(x.models || []).join(", ") || "sin modelos"})`).join(" | ")
-      : "ninguno (llama.cpp, Ollama, LM Studio, Strata)");
+  $("c-msg").textContent = d.vivo ? "traductor vivo" : "traductor no accesible";
+  /* B-14: el estado del traductor va junto al desplegable de Roles, no en el dialogo. */
+  $("c-detected").textContent = d.vivo
+    ? "traductor: vivo (" + (cfg.backend || cfg.base_url || "sin configurar") + ")"
+    : "traductor: no accesible (" + (cfg.backend || cfg.base_url || "sin configurar") + ")";
   $("ask-info").textContent = `Traductor: ${cfg.base_url} modelo ${cfg.model || "(auto)"}. ` +
     "El LLM compila la pregunta y propone quien responde; el codigo valida la propuesta.";
 }
