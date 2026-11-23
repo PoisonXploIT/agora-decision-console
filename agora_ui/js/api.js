@@ -25,6 +25,8 @@ function avisarSesionCaducada() {
 
 async function jsonFetch(url, opts) {
   opts = opts || {};
+  /* A6-08: caducada la sesion, no se hace ninguna peticion mas hasta recargar. */
+  if (sesionCaducada) throw new Error("sesión caducada: recarga la página");
   const rutasDeNube = ["/v1/decide", "/v1/ask", "/v1/report", "/v1/runs/",
                        "/v1/questions/from-text", "/v1/state/from-text"];
   if (rutasDeNube.some((p) => url.startsWith(p)) && sessionStorage.getItem("agora-nube-ok") === "1") {
