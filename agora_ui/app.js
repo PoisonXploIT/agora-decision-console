@@ -10,7 +10,7 @@ const MUESTRAS = {
   "risk.safe_to_run":
     '{\n  "herramienta": "bash",\n  "comando": "rm -rf /home/usuario/trabajo --no-preserve-root",\n  "contexto": "el agente lo propone al limpiar un directorio temporal"\n}',
   "routing.model":
-    '{\n  "peticion": "Demuestra el ultimo teorema de Fermat paso a paso y revisa la cita.",\n  "idioma": "es",\n  "riesgo": "bajo"\n}',
+    '{\n  "peticion": "Demuestra el último teorema de Fermat paso a paso y revisa la cita.",\n  "idioma": "es",\n  "riesgo": "bajo"\n}',
   netwatch:
     '{\n  "title": "python.exe conecta con 140.82.113.21:443",\n  "process": "python.exe",\n  "dest_ip": "140.82.113.21",\n  "dest_port": 443,\n  "catalog_domain": "api.githubcopilot.com",\n  "seen_count": 2,\n  "user_active": "autonomous",\n  "beaconing": false\n}',
   finding:
@@ -68,7 +68,7 @@ async function marcarServicio() {
     chip("chip-servicio", "servicio OK", "ok");
     $("chip-servicio").title = "comprobado a las " + new Date().toLocaleTimeString("es-ES");
   } catch (e) {
-    chip("chip-servicio", "servicio caido", "err");
+    chip("chip-servicio", "servicio caído", "err");
     $("chip-servicio").title = String(e.message || e);
   }
 }
@@ -79,7 +79,7 @@ async function refrescarEstado() {
     chip("chip-servicio", "servicio OK", "ok");
     $("chip-servicio").title = "comprobado a las " + new Date().toLocaleTimeString("es-ES");
   } catch (e) {
-    chip("chip-servicio", "servicio caido", "err");
+    chip("chip-servicio", "servicio caído", "err");
     $("chip-servicio").title = String(e.message || e);
   }
   try { await cargarBackends(); } catch (e) { /* el chip ya lo indica */ }
