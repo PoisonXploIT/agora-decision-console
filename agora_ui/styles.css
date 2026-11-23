@@ -400,6 +400,23 @@ pre { max-width: 100%; overflow: auto; }
   border-radius: 8px; padding: 10px; white-space: pre-wrap;
 }
 
+/* avisos efimeros del pie derecho (A6-02). Solo tokens. */
+#avisos {
+  position: fixed; right: var(--e-4); bottom: var(--e-4);
+  display: flex; flex-direction: column; gap: var(--e-2);
+  z-index: 50; max-width: 90vw;
+}
+.aviso {
+  margin: 0; padding: var(--e-2) var(--e-3);
+  border: 1px solid var(--borde-control); border-radius: var(--r-m);
+  background: var(--superficie); color: var(--texto);
+  font: var(--t-s)/1.4 var(--f-ui); box-shadow: var(--sombra-1);
+}
+.aviso-ok { border-color: var(--ok); }
+.aviso-aviso { border-color: var(--aviso); }
+.aviso-error { border-color: var(--error); }
+.aviso-cerrando { opacity: 0; transition: opacity var(--dur); }
+
 /* Clases sustitutas del estilo inline (A1-07 y A1-08): el ancho de la barra lo pone el JS */
 .barra-fill { display: block; height: 100%; width: 0; }
 .w-num { width: 80px; }

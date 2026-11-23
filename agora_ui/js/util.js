@@ -7,6 +7,25 @@ if (botonTema) {
   botonTema.addEventListener("click", () => aplicarTema(TEMAS[(TEMAS.indexOf(temaGuardado()) + 1) % TEMAS.length]));
 }
 
+/* A6-02: avisos efimeros (toasts) accesibles. El contenedor lleva role="status"
+   para que un lector de pantalla anuncie cada aviso. */
+const contenedorAvisos = document.createElement("div");
+contenedorAvisos.id = "avisos";
+contenedorAvisos.setAttribute("role", "status");
+contenedorAvisos.setAttribute("aria-live", "polite");
+document.body.appendChild(contenedorAvisos);
+
+function aviso(texto, tipo) {  
+  const el = document.createElement("p");
+  el.className = "aviso aviso-" + (tipo || "ok");
+  el.textContent = texto;
+  contenedorAvisos.appendChild(el);
+  setTimeout(() => {
+    el.classList.add("aviso-cerrando");
+    setTimeout(() => el.remove(), 400);
+  }, 4000);
+}
+
 function esc(s) {
   const d = document.createElement("div");
   d.textContent = String(s);
