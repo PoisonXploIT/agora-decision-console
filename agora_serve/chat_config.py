@@ -16,8 +16,10 @@ Se persiste en el perfil del usuario (nunca en el repo):
      "timeout": 180}
 
 Prioridad: fichero > variables de entorno (AGORA_CHAT_URL / AGORA_CHAT_MODEL) >
-defecto :8099. Cualquier LLM local compatible con OpenAI vale: llama.cpp, Ollama,
-LM Studio, Strata, vLLM.
+el primer servidor de chat local que `scan()` encuentre vivo. Si no hay ninguno,
+la configuracion queda marcada con `"disponible": false` en vez de apuntar a una
+URL muerta (T-03). Cualquier LLM local compatible con OpenAI vale: llama.cpp,
+Ollama, LM Studio, Strata, vLLM.
 """
 from __future__ import annotations
 
@@ -32,8 +34,11 @@ from urllib.parse import urlsplit
 from agora_adapters.chat import completions_url, models_url
 from agora_serve import providers
 
-DEFAULT_BASE = "http://127.0.0.1:8099"
 DEFAULT_TIMEOUT = 180.0
+
+# El traductor por defecto ya no es un puerto fijo: es el primer chat local vivo.
+# Se recuerda una sola vez por proceso para no re-escanear en cada carga.
+_BASE_DEFECTO: dict[str, str] = {}
 
 
 def _dir() -> Path:
@@ -45,6 +50,17 @@ def config_path() -> Path:
     return _dir() / "chat.json"
 
 
+def base_por_defecto() -> str:
+    """El primer servidor de chat local vivo del escaneo; vacio si no hay ninguno."""
+    if "base" not in _BASE_DEFECTO:
+        base = ""
+        for servidor in scan():
+            base = servidor["base_url"]
+            break
+        _BASE_DEFECTO["base"] = base
+    return _BASE_DEFECTO["base"]
+
+
 def load() -> dict[str, Any]:
     """Config vigente, con las env como capa de respaldo."""
     cfg: dict[str, Any] = {}
@@ -54,7 +70,11 @@ def load() -> dict[str, Any]:
             cfg = data
     except Exception:  # noqa: BLE001
         pass
-    base = (cfg.get("base_url") or os.environ.get("AGORA_CHAT_URL") or DEFAULT_BASE).strip()
+    base = (cfg.get("base_url") or os.environ.get("AGORA_CHAT_URL") or "").strip()
+    disponible = bool(base)
+    if not base:
+        base = base_por_defecto()
+        disponible = bool(base)
     # admiten la URL completa de completions: la normalizamos a base
     if base.endswith("/chat/completions"):
         base = base[: -len("/chat/completions")]
@@ -65,14 +85,16 @@ def load() -> dict[str, Any]:
     except Exception:  # noqa: BLE001
         timeout = DEFAULT_TIMEOUT
     base = base.rstrip("/")
-    local = "127.0.0.1" in base or "localhost" in base
+    # Sin base no hay a donde ir: no es nube, no hay que consentir nada (T-03).
+    local = not base or "127.0.0.1" in base or "localhost" in base
     return {
         "base_url": base,
         "model": (cfg.get("model") or os.environ.get("AGORA_CHAT_MODEL") or "").strip(),
         "timeout": timeout,
-        "url": completions_url(base),
+        "url": completions_url(base) if base else "",
         "backend": (cfg.get("backend") or "").strip().lower(),
         "privacidad": cfg.get("privacidad") or ("local" if local else "nube"),
+        "disponible": disponible,
     }
 
 
@@ -176,4 +198,5 @@ def scan() -> list[dict[str, Any]]:
     return vivos
 
 
-__all__ = ["load", "save", "list_models", "probe", "scan", "config_path", "DEFAULT_BASE"]
+__all__ = ["load", "save", "list_models", "probe", "scan", "config_path",
+           "base_por_defecto"]

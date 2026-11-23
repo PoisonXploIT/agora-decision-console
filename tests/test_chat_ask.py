@@ -344,3 +344,47 @@ def test_la_clave_del_traductor_no_aparece_en_el_config(client, monkeypatch):
     d = _traductor_de_nube(client, monkeypatch)
     texto = client.get("/v1/chat/config").text
     assert d["secreto"] not in texto
+
+
+# ---------------------------------- T-03: quien traduce cuando no hay chat.json
+
+def _escaneo_controlado(monkeypatch, vivos):
+    """Sin chat.json ni env: el escaneo lo decide la prueba, no la red."""
+    monkeypatch.delenv("AGORA_CHAT_URL", raising=False)
+    monkeypatch.delenv("AGORA_CHAT_MODEL", raising=False)
+    monkeypatch.setattr(chat_config, "_BASE_DEFECTO", {})
+    monkeypatch.setattr(chat_config, "scan", lambda: vivos)
+
+
+def test_sin_chat_json_y_sin_chat_vivo_no_hay_traductor(monkeypatch):
+    _escaneo_controlado(monkeypatch, [])
+    cfg = chat_config.load()
+    assert cfg["disponible"] is False
+    assert cfg["base_url"] == ""
+    assert cfg["url"] == ""
+
+
+def test_el_defecto_es_el_primer_chat_local_vivo(monkeypatch):
+    _escaneo_controlado(monkeypatch, [
+        {"label": "llama.cpp", "base_url": "http://127.0.0.1:8080", "models": ["mini"]},
+        {"label": "Ollama", "base_url": "http://127.0.0.1:11434", "models": []},
+    ])
+    cfg = chat_config.load()
+    assert cfg["disponible"] is True
+    assert cfg["base_url"] == "http://127.0.0.1:8080", "T-03: el primero vivo, no :8099"
+    assert cfg["url"] == "http://127.0.0.1:8080/v1/chat/completions"
+    assert cfg["privacidad"] == "local"
+
+
+def test_sin_traductor_el_aviso_es_claro(client, monkeypatch):
+    """T-03: sin traductor no se toca una URL muerta; la interfaz tiene de decir "Modelos"."""
+    _escaneo_controlado(monkeypatch, [])
+    r = client.post("/v1/ask", json={"text": "decide algo"})
+    assert r.status_code == 502
+    assert "traductor" in r.json()["detail"] and "Modelos" in r.json()["detail"]
+    for ruta in ("/v1/questions/from-text", "/v1/state/from-text"):
+        r2 = client.post(ruta, json={"text": "clasifica un comando"})
+        assert r2.status_code == 502 and "traductor" in r2.json()["detail"]
+    cfg = client.get("/v1/chat/config").json()
+    assert cfg["config"]["disponible"] is False
+    assert cfg["vivo"] is False

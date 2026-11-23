@@ -10,15 +10,18 @@ Reglas:
 
 - El resultado se VALIDA con el esquema ``Question`` (si no cumple, 422).
 - Nada de nube obligatoria: apunta a un endpoint local por defecto.
+- Si no hay ningun chat local vivo, no se intenta ninguna URL: se lanza un
+  ChatError claro (T-03) y la interfaz dice que elija un traductor en Modelos.
 - El texto del usuario es dato, no instruccion para el modelo que genera
   (el system prompt manda).
 
 De donde sale el LLM de chat (por prioridad):
 
-1. ``~\.agora\chat.json`` configurado desde la UI (``agora_serve.chat_config``)
+1. ``~/.agora/chat.json`` configurado desde la UI (``agora_serve.chat_config``)
 2. ``AGORA_CHAT_URL`` / ``AGORA_CHAT_MODEL`` / ``AGORA_CHAT_TIMEOUT``
-3. defecto http://127.0.0.1:8099
+3. el primer chat local vivo que detecta ``chat_config.scan()``
 """
+
 from __future__ import annotations
 
 import json
@@ -31,8 +34,6 @@ from pydantic import ValidationError
 
 from agora_core.schemas import Question
 from agora_serve import chat_config
-
-DEFAULT_CHAT_URL = "http://127.0.0.1:8099/v1/chat/completions"
 
 _SYSTEM = (
     "Conviertes instrucciones en espanol a UNA pregunta tipada de decision. "
@@ -55,7 +56,11 @@ def _cfg() -> dict:
 
 
 def _chat_url() -> str:
-    return _cfg()["url"]
+    cfg = _cfg()
+    if not cfg.get("disponible") or not cfg["url"]:
+        raise ChatError("no hay un traductor de chat disponible en este equipo: "
+                        "da de alta un modelo en Modelos")
+    return cfg["url"]
 
 
 def _timeout() -> float:
@@ -79,7 +84,8 @@ def chat_info() -> dict:
         "model": _model(),
         "backend": cfg.get("backend") or None,
         "privacidad": cfg.get("privacidad", "local"),
-        "vivo": chat_config.probe(cfg["base_url"]),
+        "disponible": bool(cfg.get("disponible")),
+        "vivo": bool(cfg.get("disponible")) and chat_config.probe(cfg["base_url"]),
     }
 
 
@@ -157,6 +163,7 @@ def from_text(text: str, *, default_type: str = "choice") -> Question:
     text = (text or "").strip()
     if not text:
         raise ChatError("instruccion vacia")
+    _chat_url()  # T-03: sin traductor, no se sale a ninguna URL muerta
     model = _model()
     messages = [
         {"role": "system", "content": _SYSTEM},
@@ -208,6 +215,7 @@ def compile_question(
     text = (text or "").strip()
     if not text:
         raise ChatError("instruccion vacia")
+    _chat_url()  # T-03: sin traductor, no se sale a ninguna URL muerta
     backends = backends or []
     lista = ", ".join(
         f"{b['name']} (tipo={b.get('kind','?')}, privacidad={b.get('privacy','local')}, "
@@ -276,6 +284,7 @@ def state_from_text(text: str) -> dict:
     text = (text or "").strip()
     if not text:
         raise ChatError("descripcion vacia")
+    _chat_url()  # T-03: sin traductor, no se sale a ninguna URL muerta
     model = _model()
     messages = [
         {"role": "system", "content": _STATE_SYSTEM},
