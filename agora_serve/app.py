@@ -151,7 +151,7 @@ MAX_STORED_STATE_BYTES = 8_000
 
 # Fichero de entorno del servidor LAYA local (su clave bearer). Se puede apuntar
 # a otro sitio con AGORA_LAYA_ENV. Aqui no se escribe ningun valor: solo se lee.
-LAYA_ENV_DEFAULT = r"C:\Users\Sammi\ai-netwatch\data\laya_serve.env"
+LAYA_ENV_DEFAULT = str(Path.home() / "ai-netwatch" / "data" / "laya_serve.env")
 
 
 def _env_key(name: str, base_url: str = "") -> str:
