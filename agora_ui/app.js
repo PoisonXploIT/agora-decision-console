@@ -86,6 +86,7 @@ let ABORTAR_CMP = false;
 document.addEventListener("DOMContentLoaded", () => {
   // 1) enlaces y estado inmediato: la UI responde aunque el catalogo tarde
   initTabs();
+  initModos();
   chip("chip-parte", $("parte").value);
   marcarServicio();
 

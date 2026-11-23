@@ -1,5 +1,48 @@
 /* AGORA UI - decidir (fase 2: vista correspondiente) */
 
+/* ------------------------------------------------ modos de Decidir (A4-02) */
+
+const MODOS = ["preguntar", "pack", "avanzado"];
+
+function modoActual() {
+  const activo = MODOS.find((m) => !document.getElementById("modo-" + m).hidden);
+  return activo || "preguntar";
+}
+
+function initModos() {
+  const tabs = MODOS.map((m) => document.getElementById("modo-tab-" + m));
+  const mostrar = (modo) => {
+    MODOS.forEach((m, i) => {
+      const panel = document.getElementById("modo-" + m);
+      if (!panel || !tabs[i]) return;
+      panel.hidden = m !== modo;
+      tabs[i].classList.toggle("active", m === modo);
+      tabs[i].setAttribute("aria-checked", m === modo ? "true" : "false");
+    });
+    try { localStorage.setItem("agora-modo", modo); } catch (e) { /* navegacion bloqueada */ }
+  };
+  let guardado = "preguntar";
+  try { guardado = localStorage.getItem("agora-modo") || "preguntar"; } catch (e) { /* sin acceso */ }
+  if (!MODOS.includes(guardado)) guardado = "preguntar";
+  mostrar(guardado);
+  tabs.forEach((tab, i) => {
+    if (!tab) return;
+    tab.addEventListener("click", () => mostrar(MODOS[i]));
+  });
+  const grupo = document.querySelector('.segmentado[role="radiogroup"]');
+  if (grupo) {
+    grupo.addEventListener("keydown", (ev) => {
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+      const i = tabs.findIndex((t) => t.classList.contains("active"));
+      if (i < 0) return;
+      const siguiente = (i + (ev.key === "ArrowRight" ? 1 : -1) + MODOS.length) % MODOS.length;
+      mostrar(MODOS[siguiente]);
+      tabs[siguiente].focus();
+    });
+  }
+}
+
+
 async function cargarPacks() {
   const body = await jsonFetch("/v1/packs");
   PACKS = body.packs || [];
