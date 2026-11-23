@@ -410,6 +410,17 @@ pre { max-width: 100%; overflow: auto; }
   border-radius: 8px; padding: 10px; white-space: pre-wrap;
 }
 
+/* R-03: el pie comparte el margen lateral de la rejilla, se separa del contenido
+   con un borde y sale en el color y tamaño de texto secundario. Solo tokens. */
+footer.fila {
+  margin: 0;
+  padding: var(--e-3) var(--e-5);
+  border-top: 1px solid var(--borde);
+  color: var(--texto-2);
+  font-size: var(--t-s);
+}
+footer.fila a { color: var(--acento); font-size: var(--t-s); }
+
 /* avisos efimeros del pie derecho (A6-02). Solo tokens. */
 #avisos {
   position: fixed; right: var(--e-4); bottom: var(--e-4);
