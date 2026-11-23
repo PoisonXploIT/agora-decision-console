@@ -322,8 +322,15 @@ function tarjeta(decision, pregunta) {
 }
 
 function compColumna(nombre, decision, error) {
+  const etiqueta = decision && decision.trace
+    ? (decision.trace.backend === "mock"
+        ? ' <span class="etiqueta etiqueta-demo">demo</span>'
+        : decision.trace.privacy === "cloud"
+          ? ' <span class="etiqueta etiqueta-nube">nube</span>'
+          : '')
+    : '';
   if (error) {
-    return `<div class="col"><h4>${esc(nombre)}</h4><p class="err">${esc(error)}</p></div>`;
+    return `<div class="col"><h4>${esc(nombre)}${etiqueta}</h4><p class="err">${esc(error)}</p></div>`;
   }
   const probs = decision.probabilities || {};
   const max = Math.max(...Object.values(probs), 0);
@@ -340,17 +347,29 @@ function compColumna(nombre, decision, error) {
     })
     .join("");
   const ms = decision.trace && decision.trace.latency_ms != null ? Math.round(decision.trace.latency_ms) + " ms" : "";
-  return `<div class="col"><h4>${esc(nombre)}</h4>${filas}<p class="meta muted">${ms}</p></div>`;
+  return `<div class="col"><h4>${esc(nombre)}${etiqueta}</h4>${filas}<p class="meta muted">${ms}</p></div>`;
 }
 
+/* A4-09: resumen del acuerdo encima de las columnas. */
 function comparacion(pregunta, entradas) {
-  const ganadores = entradas.filter((e) => e.decision).map((e) => argmaxDe(e.decision.probabilities));
-  const acuerdo = new Set(ganadores).size === 1 && ganadores.length > 1;
+  const validas = entradas.filter((e) => e.decision);
+  const ganadores = validas.map((e) => argmaxDe(e.decision.probabilities));
+  const recuento = {};
+  ganadores.forEach((g) => { recuento[g] = (recuento[g] || 0) + 1; });
+  let resumen;
+  if (!ganadores.length) {
+    resumen = "Ningún backend respondió";
+  } else if (new Set(ganadores).size === 1) {
+    resumen = `Coinciden ${ganadores.length} de ${entradas.length} backends: ${ganadores[0]}`;
+  } else {
+    resumen = "Sin acuerdo: " +
+      Object.entries(recuento).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(", ");
+  }
   return `
   <div class="cmp">
     <h3>${esc(pregunta.id)} <span class="muted">${esc(pregunta.prompt)}</span></h3>
+    <p class="acuerdo">${esc(resumen)}</p>
     <div class="cols">${entradas.map((e) => compColumna(e.nombre, e.decision, e.error)).join("")}</div>
-    <p class="acuerdo">acuerdo entre backends: <span class="${acuerdo ? "si" : "no"}">${acuerdo ? "si" : "no"}</span></p>
   </div>`;
 }
 
