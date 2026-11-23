@@ -141,3 +141,7 @@ la pone Sammi (tarea A6-07).
 - T-07 (2026-11-23, commit 99c94a1 y ajuste aca849f): la vista la marca el hash de la URL; se abre en Decidir y se deja de leer `agora-vista`
 - T-08 (2026-11-23, commit d9e4f74): token `--r-pildora: 999px` en los 9 radios y eliminado el alias `--mono`
 
+## Retoques finales (2026-11-23)
+- U-01 (2026-11-23, commit 81d2c6a): el aviso de estado vacío de Modelos va arriba y las tarjetas, incluida la demo, siguen debajo
+- U-02 (2026-11-23, commit 59c0d73): timeout por defecto del traductor 60 s (antes 180); sigue configurable desde Modelos o `AGORA_CHAT_TIMEOUT`
+
