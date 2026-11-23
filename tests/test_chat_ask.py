@@ -376,6 +376,26 @@ def test_el_defecto_es_el_primer_chat_local_vivo(monkeypatch):
     assert cfg["privacidad"] == "local"
 
 
+def test_el_timeout_por_defecto_es_60_segundos(monkeypatch):
+    """U-02: el traductor no espera 180 s por defecto; sigue configurable."""
+    _escaneo_controlado(monkeypatch, [
+        {"label": "llama.cpp", "base_url": "http://127.0.0.1:8080", "models": ["mini"]},
+    ])
+    monkeypatch.delenv("AGORA_CHAT_TIMEOUT", raising=False)
+    assert chat_config.DEFAULT_TIMEOUT == 60.0
+    assert chat_config.load()["timeout"] == 60.0
+    # la variable de entorno manda sobre el valor por defecto
+    monkeypatch.setenv("AGORA_CHAT_TIMEOUT", "25")
+    assert chat_config.load()["timeout"] == 25.0
+    # y lo que se guarda desde Modelos se respeta
+    guardado = chat_config.save(base_url="http://127.0.0.1:8080", model="mini", timeout=30)
+    assert guardado["timeout"] == 30.0
+    assert chat_config.load()["timeout"] == 30.0
+    # sin timeout en el guardado, vuelve el defecto (60), no 180
+    guardado = chat_config.save(base_url="http://127.0.0.1:8080", model="mini")
+    assert guardado["timeout"] == 60.0
+
+
 def test_sin_traductor_el_aviso_es_claro(client, monkeypatch):
     """T-03: sin traductor no se toca una URL muerta; la interfaz tiene de decir "Modelos"."""
     _escaneo_controlado(monkeypatch, [])

@@ -13,7 +13,7 @@ Se persiste en el perfil del usuario (nunca en el repo):
     %USERPROFILE%\\.agora\\chat.json
 
     {"base_url": "http://127.0.0.1:8080", "model": "qwen3.8-flash-next-q2_0",
-     "timeout": 180}
+     "timeout": 60}
 
 Prioridad: fichero > variables de entorno (AGORA_CHAT_URL / AGORA_CHAT_MODEL) >
 el primer servidor de chat local que `scan()` encuentre vivo. Si no hay ninguno,
@@ -34,7 +34,7 @@ from urllib.parse import urlsplit
 from agora_adapters.chat import completions_url, models_url
 from agora_serve import providers
 
-DEFAULT_TIMEOUT = 180.0
+DEFAULT_TIMEOUT = 60.0   # U-02: antes 180 s; sigue configurable desde Modelos o AGORA_CHAT_TIMEOUT
 
 # El traductor por defecto ya no es un puerto fijo: es el primer chat local vivo.
 # Se recuerda una sola vez por proceso para no re-escanear en cada carga.
