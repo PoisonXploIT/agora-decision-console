@@ -51,7 +51,7 @@ function estadoVacio(body, total) {
   td.colSpan = 6;
   td.className = "muted";
   if (total === 0) {
-    td.textContent = "Todavia no hay decisiones. Ve a Decidir para lanzar la primera.";
+    td.textContent = "Todavía no hay decisiones. Ve a Decidir para lanzar la primera.";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "ghost";
