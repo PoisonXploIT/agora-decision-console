@@ -215,7 +215,8 @@ async function guardarRoles() {
   $("r-msg").textContent = "guardando roles...";
   if (t && t !== ROLES_BASE.traductor) await setTraductor(t);
   if (d && d !== ROLES_BASE.decisor) setDecisor(d);
-  $("r-msg").textContent = "roles guardados";
+  $("r-msg").textContent = "";
+  aviso("Roles guardados", "ok");
 }
 
 const botonRoles = document.getElementById("r-save");
@@ -332,7 +333,8 @@ async function autorizarHost(host) {
     });
     await cargarHosts();
     estadoDeAltaNube(PRESETS.find((x) => x.id === $("m-preset").value));
-    $("m-msg").textContent = `host ${host} autorizado`;
+    $("m-msg").textContent = "";
+    aviso(`Host ${host} autorizado`, "ok");
   } catch (e) {
     $("m-msg").textContent = "error al autorizar: " + e.message;
   }
@@ -362,7 +364,8 @@ async function arrancarModelo(name) {
   $("m-msg").textContent = `levantando ${name}...`;
   try {
     const d = await jsonFetch(`/models/${encodeURIComponent(name)}/start`, { method: "POST" });
-    $("m-msg").textContent = `${name}: ${d.msg || "lanzado"}`;
+    $("m-msg").textContent = "";
+    aviso(`${name} levantado: ${d.msg || "lanzado"}`, "ok");
   } catch (e) {
     $("m-msg").textContent = "error: " + e.message;
   }
@@ -384,7 +387,8 @@ async function pararModelo(name) {
       body: JSON.stringify({ confirm: true }),
     });
     const pids = (d.parados || []).join(", ") || "ninguno";
-    $("m-msg").textContent = `${name}: puerto ${d.puerto ?? "?"}, pids parados ${pids}`;
+    $("m-msg").textContent = "";
+    aviso(`${name} parado: puerto ${d.puerto ?? "?"}, procesos parados ${pids}`, "ok");
   } catch (e) {
     $("m-msg").textContent = "error: " + e.message;
   }
@@ -441,7 +445,8 @@ async function addModelo() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    $("m-msg").textContent = "guardado y persistido";
+    $("m-msg").textContent = "";
+    aviso("Modelo guardado y persistido", "ok");
     await cargarBackends();
   } catch (e) {
     $("m-msg").textContent = "error: " + e.message;
@@ -490,7 +495,8 @@ async function guardarChat() {
         timeout: Number($("c-timeout").value) || 180,
       }),
     });
-    $("c-msg").textContent = d.vivo ? "guardado; el servidor responde" : "guardado, pero el servidor no responde";
+    $("c-msg").textContent = "";
+    aviso(d.vivo ? "Traductor guardado, el servidor responde" : "Traductor guardado, pero el servidor no responde", d.vivo ? "ok" : "aviso");
     const models = d.models || [];
     if (models.length) $("c-model").innerHTML = models.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
   } catch (e) {
@@ -589,7 +595,8 @@ async function anadirDetectado(i) {
         api_key: null,
       }),
     });
-    msg.textContent = nombre + " añadido y listo para usar";
+    msg.textContent = "";
+    aviso(nombre + " añadido y listo para usar", "ok");
     await cargarBackends();
     await cargarCatalogo(false);
     await detectarModelos();
