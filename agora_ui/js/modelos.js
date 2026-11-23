@@ -308,21 +308,110 @@ async function guardarChat() {
   }
 }
 
-async function escanearChat() {
-  $("c-msg").textContent = "buscando LLM locales...";
-  try {
-    const d = await jsonFetch("/v1/chat/config");
-    const vivos = d.detectados || [];
-    $("c-detected").textContent = "LLM locales detectados: " +
-      (vivos.length ? vivos.map((x) => `${x.label} ${x.base_url} (${(x.models || []).join(", ") || "sin modelos"})`).join(" | ") : "ninguno");
-    if (vivos.length && !$("c-url").value.trim()) {
-      $("c-url").value = vivos[0].base_url;
-      $("c-model").innerHTML = (vivos[0].models || ["(auto)"]).map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
-    }
-    $("c-msg").textContent = vivos.length ? `${vivos.length} servidores vivos` : "ninguno vivo";
-  } catch (e) {
-    $("c-msg").textContent = "error: " + e.message;
+/* ------------------------------------------------ alta local (B-12) */
+
+let DETECTADOS = [];
+let PILOOP_MODELOS = [];
+
+/* nombre de backend propuesto: <preset>-<modelo>, saneado al patron de nombres */
+function nombrePropuesto(preset, modelo) {
+  return slug(`${preset || "local"}-${modelo || ""}`) || "modelo";
+}
+
+function renderDetectados() {
+  const cont = $("detectados");
+  if (!cont) return;
+  if (!DETECTADOS.length) {
+    cont.innerHTML = '<p class="muted">No se ha encontrado ningún servidor en loopback. ' +
+      'Pulsa Detectar otra vez, arranca el servidor o escribe la URL en ' +
+      '"Avanzado: traductor por URL".</p>';
+    return;
   }
+  cont.innerHTML = DETECTADOS.map((d, i) => {
+    const piloop = PILOOP_MODELOS.find((p) => p.puerto === d.puerto);
+    const extras = [];
+    if (piloop) {
+      if (piloop.vram_gb) extras.push(`VRAM ${piloop.vram_gb} GB`);
+      if (piloop.comparte_gpu) extras.push("comparte GPU");
+    }
+    const modelos = d.modelos || [];
+    const selector = modelos.length
+      ? `<label>Modelo <select class="mono" data-detect-modelo="${esc(d.puerto)}">` +
+        modelos.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("") +
+        "</select></label>"
+      : "";
+    const accion = d.registrado
+      ? `<span class="muted">ya añadido como ${esc(d.nombre_registrado || d.puerto)}</span>`
+      : `<button class="primary" type="button" data-detect-add="${i}">Añadir</button>`;
+    return `<div class="tarjeta-modelo detectado">
+      <div class="modelo-nom">${esc((d.preset || "local") + " · puerto " + d.puerto)}</div>
+      <div class="modelo-etiquetas">
+        <span class="etiqueta etiqueta-local">local</span>
+        <span class="etiqueta">${esc(d.familia)}</span>
+        ${extras.map((x) => `<span class="etiqueta">${esc(x)}</span>`).join("")}
+      </div>
+      <div class="modelo-datos">
+        <span class="mono url">${esc(d.base_url)}</span>
+        ${selector}
+      </div>
+      <div class="modelo-acciones">${accion}</div>
+    </div>`;
+  }).join("");
+  cont.querySelectorAll("[data-detect-add]").forEach((b) =>
+    b.addEventListener("click", () => anadirDetectado(Number(b.getAttribute("data-detect-add"))))
+  );
+}
+
+async function detectarModelos() {
+  const msg = $("c-msg");
+  msg.textContent = "buscando servidores de modelo en loopback...";
+  try {
+    const d = await jsonFetch("/v1/providers/detect");
+    const p = await jsonFetch("/models/servidores-piloop").catch(() => ({ servidores: [] }));
+    PILOOP_MODELOS = p.servidores || [];
+    DETECTADOS = d.detectados || [];
+    renderDetectados();
+    msg.textContent = DETECTADOS.length
+      ? `${DETECTADOS.length} servidores vivos (los de Piloop incluyen su VRAM)`
+      : "ninguno vivo";
+  } catch (e) {
+    msg.textContent = "error: " + e.message;
+  }
+}
+
+async function anadirDetectado(i) {
+  const d = DETECTADOS[i];
+  if (!d) return;
+  const sel = document.querySelector(`[data-detect-modelo="${d.puerto}"]`);
+  const modelo = sel ? sel.value : "";
+  const nombre = nombrePropuesto(d.preset || d.familia, modelo || String(d.puerto));
+  const msg = $("c-msg");
+  msg.textContent = "guardando " + nombre + "...";
+  try {
+    await jsonFetch("/backends", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: nombre,
+        kind: d.kind || "chat",
+        base_url: d.base_url,
+        model: modelo || null,
+        api_key: null,
+      }),
+    });
+    msg.textContent = nombre + " añadido y listo para usar";
+    await cargarBackends();
+    await cargarCatalogo(false);
+    await detectarModelos();
+  } catch (e) {
+    msg.textContent = "error: " + e.message;
+  }
+}
+
+/* El boton Detectar del dialogo pasa por la deteccion de proveedores (B-12).
+   app.js sigue llamando a escanearChat. */
+function escanearChat() {
+  return detectarModelos();
 }
 
 /* ------------------------------------------------ alta de modelo (dialogo) */
