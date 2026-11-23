@@ -17,6 +17,9 @@ en que se escriben es el orden canónico de la respuesta; nunca se ordenan por
 clave ni se serializa con `sort_keys`. El estado viaja como **contenido no
 confiable** (dato, no instrucción). Detalle en `docs/contrato-decision.md`.
 
+Cómo dar de alta cualquier LLM (local, de Piloop o de nube) y a qué rol asignarlo:
+`docs/modelos.md`.
+
 ## Estructura
 
 | Carpeta          | Qué es                                                               |
@@ -29,7 +32,7 @@ confiable** (dato, no instrucción). Detalle en `docs/contrato-decision.md`.
 | `packs`          | Plantillas de preguntas (GENERAL y SOC)                              |
 | `tools`          | Gate de validación + importadores ATT&CK / NVD + E2E + demo          |
 | `tests`          | Tests por fase (fakes locales de JEV, fixture STIX/NVD)             |
-| `docs`           | Contrato de decisión                                             |
+| `docs`           | Contrato de decisión y guía de modelos                            |
 
 ## Instalación
 
