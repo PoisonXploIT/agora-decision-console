@@ -4,7 +4,7 @@ Registro del plan de salto profesional (2026-11-21). Una linea por tarea; la fec
 es la del commit. Etiquetas de referencia: `antes-plan-2026-11-21` (estado previo
 al plan), `antes-tanda5-2026-11-23`, `fase3b-cerrada`, `fase4-cerrada` y
 `fase5-cerrada` (autocomprobaciones de puerta superadas). La etiqueta `v0.1.0`
-la pone Sammi (tarea A6-07).
+la crea el ejecutor sobre el HEAD limpio y la publica Sammi (tarea A6-07).
 
 ## Fase 0 - red de seguridad
 - A0-02 (2026-11-22, commit b32e2f4): banco.py compactado (docstring y llamadas multilinea)
@@ -144,4 +144,9 @@ la pone Sammi (tarea A6-07).
 ## Retoques finales (2026-11-23)
 - U-01 (2026-11-23, commit 81d2c6a): el aviso de estado vacío de Modelos va arriba y las tarjetas, incluida la demo, siguen debajo
 - U-02 (2026-11-23, commit 59c0d73): timeout por defecto del traductor 60 s (antes 180); sigue configurable desde Modelos o `AGORA_CHAT_TIMEOUT`
+
+## Limpieza antes de publicar (2026-11-23, repo público)
+- P-01 (2026-11-23, commit fa5ad66): la ruta por defecto del `.env` de LAYA se construye con `Path.home()`; `AGORA_LAYA_ENV` sigue pudiendo cambiarla
+- P-02 (2026-11-23, commit ef18b6e): los ejemplos de configuración MCP usan `<ruta-del-repo>/.venv/Scripts/python.exe` en lugar de una ruta personal
+- P-04 (2026-11-23, commit 0eec1b6): el docstring de `_env_key` no nombra al usuario
 
