@@ -229,6 +229,21 @@
           <button id="hist-clear" class="quitar" type="button">Vaciar historial</button>
           <span class="muted" id="hist-msg"></span>
         </div>
+        <div class="fila acciones">
+          <label title="Filtra el historial por backend">
+            Backend
+            <select id="hist-backend">
+              <option value="">Todos</option>
+            </select>
+          </label>
+          <label title="Busca por pregunta o veredicto">
+            Buscar
+            <input id="hist-busca" type="search" placeholder="pregunta o veredicto" spellcheck="false">
+          </label>
+          <button id="hist-prev" class="ghost" type="button" title="Página anterior">Anterior</button>
+          <button id="hist-next" class="ghost" type="button" title="Página siguiente">Siguiente</button>
+          <span class="muted" id="hist-page"></span>
+        </div>
         <div class="tabla-wrap">
           <table class="tabla" id="hist-table">
             <caption class="sr-only">Historial de decisiones</caption>
