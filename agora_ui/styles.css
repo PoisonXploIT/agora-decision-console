@@ -158,9 +158,9 @@ button.ghost:hover, button.ghost:focus {
 .fila-prob { display: grid; grid-template-columns: minmax(120px, 34%) 1fr 58px; gap: 10px; align-items: center; margin: 5px 0; }
 .fila-prob .nombre { font: 12.5px/1.4 var(--mono); color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fila-prob .barra { height: 10px; background: var(--superficie-2); border: 1px solid var(--borde); border-radius: 999px; overflow: hidden; }
-.fila-prob .barra > span { display: block; height: 100%; background: var(--acento); }
-.fila-prob.gana .barra > span { background: var(--gana); }
-.fila-prob.gana .nombre { color: var(--gana); font-weight: 700; }
+.fila-prob .barra > span { display: block; height: 100%; background: var(--borde); }
+.fila-prob.gana .barra > span { background: var(--acento); }
+.fila-prob.gana .nombre { color: var(--texto); font-weight: 700; }
 .fila-prob .valor { text-align: right; font: 12.5px/1.4 var(--mono); color: var(--muted); }
 .tarjeta .extra { margin: 10px 0 0; color: var(--muted); font: 12px/1.5 var(--mono); }
 .tarjeta .extra b { color: var(--texto); }
@@ -245,8 +245,11 @@ button.ghost:hover, button.ghost:focus {
   display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-3);
   align-items: center; margin-bottom: var(--e-3);
 }
-/* pestanas del dialogo de alta: .segmentado no existia (A4-05 lo acabara) */
-.segmentado { display: flex; gap: var(--e-2); margin: var(--e-3) 0; flex-wrap: wrap; }
+/* pestanas del dialogo de alta y modos de Decidir (A4-05) */
+.segmentado {
+  display: flex; gap: 0; margin: var(--e-3) 0; flex-wrap: wrap;
+  border: 1px solid var(--linea); border-radius: var(--r-m); background: var(--superficie);
+}
 .pestana {
   border: 1px solid var(--linea); border-radius: 999px; background: transparent;
   color: var(--muted); padding: var(--e-2) var(--e-3);
@@ -254,6 +257,25 @@ button.ghost:hover, button.ghost:focus {
 }
 .pestana:hover { color: var(--texto); }
 .pestana.active { color: var(--acento-texto); background: var(--acento); border-color: transparent; }
+.segmentado .pestana { border: 0; border-radius: var(--r-s); }
+
+/* veredicto y bandas (A4-03, A4-04, A4-05) */
+.veredicto { display: flex; align-items: baseline; gap: var(--e-3); flex-wrap: wrap; margin: var(--e-2) 0 var(--e-3); }
+.veredicto .veredicto-titulo { font: 700 var(--t-l)/1.3 var(--f-ui); color: var(--texto); }
+.veredicto .veredicto-valor { font: 600 var(--t-m)/1.3 var(--f-mono); color: var(--texto-2); }
+.veredicto .confianza {
+  font: var(--t-xs)/1.4 var(--f-ui); border: 1px solid var(--borde-control);
+  border-radius: 999px; padding: 1px var(--e-2); background: var(--superficie);
+}
+.confianza-clara .confianza { color: var(--ok); border-color: var(--ok); }
+.confianza-media .confianza { color: var(--aviso); border-color: var(--aviso); }
+.confianza-ajustada .confianza { color: var(--error); border-color: var(--error); }
+.banda-demo, .banda-aviso {
+  font: var(--t-xs)/1.5 var(--f-ui); padding: var(--e-2) var(--e-3);
+  border-radius: var(--r-s); margin: 0 0 var(--e-3);
+}
+.banda-demo { color: var(--texto); border: 1px solid var(--demo); background-image: var(--demo-rayas); }
+.banda-aviso { color: var(--aviso); border: 1px solid var(--aviso); background: var(--superficie); }
 
 /* ---------------------------------------------------------------- mejoras UI */
 
