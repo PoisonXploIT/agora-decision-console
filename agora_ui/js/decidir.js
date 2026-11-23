@@ -160,6 +160,38 @@ async function generarPregunta() {
 
 /* ------------------------------------------- LLM traductor (chat) y preguntar */
 
+/* T-04: si el traductor no está, el usuario ve qué hacer, no un 502 técnico. */
+function sinTraductor(e) {
+  const m = String((e && e.message) || "");
+  return m.includes("502") || /traductor/i.test(m);
+}
+
+function bloqueSinTraductor(contenedor) {
+  const el = $(contenedor);
+  if (!el) return;  // sin destino, no hay aviso que pintar
+  el.textContent = "";
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "ghost";
+  boton.textContent = "Ir a Modelos";
+  boton.addEventListener("click", () => irAModelos());
+  if (el.tagName === "DIV") {
+    const parrafo = document.createElement("p");
+    parrafo.className = "err";
+    parrafo.textContent = "No hay traductor disponible. Elige uno en Modelos.";
+    parrafo.appendChild(boton);
+    el.appendChild(parrafo);
+  } else {
+    el.textContent = "No hay traductor disponible. Elige uno en Modelos.";
+    el.appendChild(boton);
+  }
+}
+
+function irAModelos() {
+  const tab = document.querySelector('.tab[data-vista="modelos"]');
+  if (tab) tab.click();
+}
+
 async function generarEstado() {
   const texto = $("estado-nl").value.trim();
   if (!texto) { $("estado-msg").textContent = "describe primero el caso"; return; }
@@ -175,7 +207,8 @@ async function generarEstado() {
     $("estado-msg").textContent = `${Object.keys(d.state).length} claves en el estado`;
     aviso("Estado generado desde la descripción", "ok");
   } catch (e) {
-    $("estado-msg").textContent = "error: " + e.message;
+    if (sinTraductor(e)) bloqueSinTraductor("estado-msg");
+    else $("estado-msg").textContent = "error: " + e.message;
   }
 }
 
@@ -193,7 +226,10 @@ function copiarEstado() {
     navigator.clipboard && navigator.clipboard.writeText(json);
     $("estado-msg").textContent = "";
     aviso("Copiado al cuadro Estado y al portapapeles", "ok");
-  }).catch((e) => { $("estado-msg").textContent = "error: " + e.message; });
+  }).catch((e) => {
+    if (sinTraductor(e)) bloqueSinTraductor("estado-msg");
+    else $("estado-msg").textContent = "error: " + e.message;
+  });
 }
 
 function tarjetaAsk(data) {
@@ -266,7 +302,12 @@ async function preguntar() {
     $("ask-info").textContent += " — el modelo de decisión no inventa la pregunta: solo responde sobre los criterios dados.";
     $("salida-estado").textContent = "listo";
   } catch (e) {
-    $("tarjetas").innerHTML = `<p class="err">error: ${esc(e.message)}</p>`;
+    if (sinTraductor(e)) {
+      $("tarjetas").innerHTML = "";
+      bloqueSinTraductor("tarjetas");
+    } else {
+      $("tarjetas").innerHTML = `<p class="err">error: ${esc(e.message)}</p>`;
+    }
     $("salida-estado").textContent = "error";
     $("salida-estado").className = "err";
   } finally {
