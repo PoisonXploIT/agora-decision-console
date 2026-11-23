@@ -169,6 +169,7 @@ function tarjetaAsk(data) {
     <h3>${esc(q.id || "pregunta")} <span class="muted">${esc(q.type || "")}</span></h3>
     <p class="preg">${esc(q.prompt || "")}</p>
     <p class="meta muted">criterios: ${(q.criteria || []).map(esc).join(" - ")}</p>
+    ${d ? veredicto(d) : ""}
     ${prob}
     ${extra.length ? `<p class="extra">${extra.join(" &nbsp; ")}</p>` : ""}
     <p class="meta muted">responde ${quien} - ${motivo}</p>
@@ -223,6 +224,30 @@ async function preguntar() {
 
 /* ------------------------------------------------------------ render */
 
+/* A4-03: veredicto destacado antes de las barras. */
+function veredicto(decision) {
+  const probs = decision.probabilities || {};
+  const orden = Object.entries(probs).sort((a, b) => b[1] - a[1]);
+  if (!orden.length) return "";
+  const dif = orden[0][1] - (orden.length > 1 ? orden[1][1] : 0);
+  const conf = dif >= 0.30 ? "clara" : dif < 0.15 ? "ajustada" : "media";
+  let titular;
+  if (decision.type === "score") {
+    titular = decision.expected != null
+      ? `Esperado ${decision.expected.toFixed(2)} de ${orden.length}`
+      : "Valor esperado no informado";
+  } else if (decision.type === "noul") {
+    titular = decision.action || orden[0][0];
+  } else {
+    titular = orden[0][0];
+  }
+  return `<div class="veredicto confianza-${esc(conf)}">
+    <span class="veredicto-titulo">${esc(titular)}</span>
+    <span class="veredicto-valor">${Math.round(orden[0][1] * 100)} %</span>
+    <span class="confianza">confianza ${esc(conf)}</span>
+  </div>`;
+}
+
 function tarjeta(decision, pregunta) {
   const probs = decision.probabilities || {};
   const max = Math.max(...Object.values(probs), 0);
@@ -245,6 +270,7 @@ function tarjeta(decision, pregunta) {
   <div class="tarjeta">
     <h3>${esc(decision.question_id)}</h3>
     <p class="preg">${esc(pregunta ? pregunta.prompt : "")}</p>
+    ${veredicto(decision)}
     ${filas}
     ${extra.length ? `<p class="extra">${extra.join(" &nbsp; ")}</p>` : ""}
   </div>`;
