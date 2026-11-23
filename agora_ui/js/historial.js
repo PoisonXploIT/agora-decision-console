@@ -1,31 +1,82 @@
 /* AGORA UI - historial (fase 2: vista correspondiente) */
 
+/* A5-04: filtro por backend, busqueda en cliente y paginas de 50 */
+const PAGINA = 50;
+let H_OFFSET = 0;
+let H_TOTAL = 0;
+
 async function cargarHistorial(silencioso = false) {
+  const params = new URLSearchParams({ limit: String(PAGINA), offset: String(H_OFFSET) });
+  const sel = document.getElementById("hist-backend");
+  if (sel && sel.value) params.set("backend", sel.value);
   try {
-    const d = await jsonFetch("/v1/runs?limit=200");
+    const d = await jsonFetch("/v1/runs?" + params.toString());
     HIST = d.runs || [];
-    $("hist-count").textContent = `${d.count} runs`;
+    H_TOTAL = d.count || 0;
+    $("hist-count").textContent = `${H_TOTAL} runs`;
     renderHistorial();
   } catch (e) {
     if (!silencioso) $("hist-msg").textContent = "error: " + e.message;
   }
 }
 
+async function rellenarFiltroBackends() {
+  const sel = document.getElementById("hist-backend");
+  if (!sel) return;
+  try {
+    const b = await jsonFetch("/backends");
+    sel.innerHTML = '<option value="">Todos</option>' +
+      (b.backends || []).map((x) => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("");
+  } catch (e) {
+    sel.innerHTML = '<option value="">Todos</option>';
+  }
+}
+
+function runsFiltrados() {
+  const q = (document.getElementById("hist-busca").value || "").trim().toLowerCase();
+  if (!q) return HIST;
+  return HIST.filter((r) => {
+    const preg = ((r.question && r.question.prompt) || r.question_id || "").toLowerCase();
+    const verd = String(argmaxProbs(r.probabilities) || "").toLowerCase();
+    return preg.includes(q) || verd.includes(q);
+  });
+}
+
+function estadoVacio(body, total) {
+  const tr = document.createElement("tr");
+  const td = document.createElement("td");
+  td.colSpan = 6;
+  td.className = "muted";
+  if (total === 0) {
+    td.textContent = "Todavia no hay decisiones. Ve a Decidir para lanzar la primera.";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ghost";
+    btn.textContent = "Ir a Decidir";
+    btn.addEventListener("click", () => document.querySelector('.tab[data-vista="decidir"]').click());
+    td.appendChild(btn);
+  } else {
+    td.textContent = "Ningún resultado con este filtro."
+  }
+  tr.appendChild(td);
+  body.appendChild(tr);
+}
+
 function renderHistorial() {
   const body = $("hist-body");
   if (!body) return;
+  const runs = runsFiltrados();
+  const pagina = Math.floor(H_OFFSET / PAGINA) + 1;
+  const paginas = Math.max(1, Math.ceil(H_TOTAL / PAGINA));
+  $("hist-page").textContent = `pagina ${pagina} de ${paginas}`;
+  $("hist-prev").disabled = H_OFFSET === 0;
+  $("hist-next").disabled = H_OFFSET + PAGINA >= H_TOTAL;
   body.innerHTML = "";
-  if (!HIST.length) {
-    const tr = document.createElement("tr");
-    const td = document.createElement("td");
-    td.colSpan = 6;
-    td.className = "muted";
-    td.textContent = "Sin decisiones todavia. Usa la pestana Decidir.";
-    tr.appendChild(td);
-    body.appendChild(tr);
+  if (!runs.length) {
+    estadoVacio(body, H_TOTAL);
     return;
   }
-  for (const r of [...HIST].reverse()) {
+  for (const r of [...runs].reverse()) {
     const tr = document.createElement("tr");
     const add = (txt, cls) => {
       const td = document.createElement("td");
@@ -104,6 +155,18 @@ function exportarCsv() {
   a.click();
   URL.revokeObjectURL(a.href);
 }
+
+document.getElementById("hist-backend").addEventListener("change", () => { H_OFFSET = 0; cargarHistorial(); });
+document.getElementById("hist-busca").addEventListener("input", () => renderHistorial());
+document.getElementById("hist-prev").addEventListener("click", () => {
+  H_OFFSET = Math.max(0, H_OFFSET - PAGINA);
+  cargarHistorial(true);
+});
+document.getElementById("hist-next").addEventListener("click", () => {
+  H_OFFSET = H_OFFSET + PAGINA;
+  cargarHistorial(true);
+});
+rellenarFiltroBackends();
 
 async function vaciarHistorial() {
   const ok = await confirmAction("Vaciar historial", "Se borran todas las decisiones guardadas en memoria. No se puede deshacer.");
