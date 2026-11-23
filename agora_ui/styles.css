@@ -85,7 +85,10 @@ body {
 .fila { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .fila.acciones { align-items: center; }
 label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
-label.bloque { width: 100%; }
+/* S-01 (2026-11-23): un bloque de texto se separa 8px de la fila de chips o botones que sigue.
+   Regla general: no se parchea elemento a elemento. */
+label.bloque { width: 100%; margin-bottom: var(--e-2); }
+label.bloque + .fila, label.bloque + .chips { margin-top: var(--e-2); }
 label.grow { flex: 1; }
 
 select, textarea, input[type="text"] {
@@ -191,6 +194,15 @@ button.ghost:hover, button.ghost:focus {
 
 .muted { color: var(--muted); }
 .err { color: var(--error); }
+
+/* S-01: la linea del traductor (texto + boton "Cambiar") se alinea y separa con gap. */
+#ask-info {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  flex-wrap: wrap;
+  margin: 0 0 var(--e-2);
+}
 
 /* modelos de decision */
 .span2 { grid-column: 1 / -1; }
