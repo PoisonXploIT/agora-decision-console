@@ -15,7 +15,7 @@ async function fetchInforme(body) {
     const j = await r.json();
     detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail ?? j);
   } catch (e) { /* texto plano */ }
-  const ok = await confirmAction("El informe incluiria un backend de nube", detail + ". ¿Continuar?");
+  const ok = await confirmAction("El informe incluiría un backend de nube", detail + ". ¿Continuar?");
   if (!ok) return null;
   sessionStorage.setItem("agora-nube-ok", "1");
   return fetch(API + "/v1/report", {
@@ -32,7 +32,7 @@ async function informePdf() {
   try {
     estado = JSON.parse($("estado").value || "{}");
   } catch (e) {
-    salida.textContent = "estado no es JSON valido";
+    salida.textContent = "estado no es JSON válido";
     salida.className = "err";
     return;
   }
@@ -43,11 +43,11 @@ async function informePdf() {
     try {
       q = JSON.parse($("manual").value);
     } catch (e) {
-      salida.textContent = "pregunta manual no es JSON valido";
+      salida.textContent = "pregunta manual no es JSON válido";
       salida.className = "err";
       return;
     }
-    body = { title: "Informe de decision", state: estado, questions: [q], backends: nombres };
+    body = { title: "Informe de decisión", state: estado, questions: [q], backends: nombres };
   } else {
     const pack = packActual();
     if (!pack) {
