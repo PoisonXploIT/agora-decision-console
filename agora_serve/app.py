@@ -374,7 +374,8 @@ def create_app() -> FastAPI:
         out = []
         for c in CATALOG:
             st = m.status(c["name"])
-            out.append({**c, **{k: st[k] for k in ("configurado", "starter", "probe", "up")}})
+            out.append({**c, **{k: st[k] for k in ("configurado", "starter", "probe", "up",
+                                                    "lanzador")}})
         return {"catalog": out}
 
     @app.get("/v1/providers/presets")

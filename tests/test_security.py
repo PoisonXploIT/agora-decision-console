@@ -445,3 +445,10 @@ class TestLanzadoresHonestos:
         assert primero["lanzador"] == "no_encontrado"
         assert servidores[1]["comparte_gpu"] is False
         assert servidores[1]["lanzador"] == "sin_lanzador"
+
+    def test_catalog_devuelve_el_lanzador(self, client):
+        """B-08b: /catalog no puede descartar el estado del lanzador."""
+        entradas = client.get("/catalog").json()["catalog"]
+        assert entradas
+        for e in entradas:
+            assert e["lanzador"] in ("ok", "no_encontrado", "sin_lanzador")
