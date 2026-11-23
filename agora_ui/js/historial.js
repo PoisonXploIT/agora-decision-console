@@ -71,7 +71,7 @@ function renderHistorial() {
   const runs = runsFiltrados();
   const pagina = Math.floor(H_OFFSET / PAGINA) + 1;
   const paginas = Math.max(1, Math.ceil(H_TOTAL / PAGINA));
-  $("hist-page").textContent = `pagina ${pagina} de ${paginas}`;
+  $("hist-page").textContent = `página ${pagina} de ${paginas}`;
   $("hist-prev").disabled = H_OFFSET === 0;
   $("hist-next").disabled = H_OFFSET + PAGINA >= H_TOTAL;
   body.innerHTML = "";
