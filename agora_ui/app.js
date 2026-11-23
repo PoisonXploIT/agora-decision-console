@@ -12,7 +12,7 @@ const MUESTRAS = {
   "routing.model":
     '{\n  "peticion": "Demuestra el ultimo teorema de Fermat paso a paso y revisa la cita.",\n  "idioma": "es",\n  "riesgo": "bajo"\n}',
   netwatch:
-    '{\n  "title": "python.exe -> 140.82.113.21:443",\n  "process": "python.exe",\n  "dest_ip": "140.82.113.21",\n  "dest_port": 443,\n  "catalog_domain": "api.githubcopilot.com",\n  "seen_count": 2,\n  "user_active": "autonomous",\n  "beaconing": false\n}',
+    '{\n  "title": "python.exe conecta con 140.82.113.21:443",\n  "process": "python.exe",\n  "dest_ip": "140.82.113.21",\n  "dest_port": 443,\n  "catalog_domain": "api.githubcopilot.com",\n  "seen_count": 2,\n  "user_active": "autonomous",\n  "beaconing": false\n}',
   finding:
     '{\n  "tool": "nmap",\n  "category": "OSINT",\n  "severity": "LOW",\n  "title": "Puerto 8080 accesible desde fuera",\n  "description": "Servidor de desarrollo expuesto en 0.0.0.0:8080"\n}',
 };
