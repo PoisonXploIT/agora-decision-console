@@ -130,3 +130,14 @@ la pone Sammi (tarea A6-07).
 - A6-04 (2026-11-23, commit 4f56b55): glosario accesible desde la cabecera (dialogo con Esc)
 - A6-05 (2026-11-23, commit 264cc94): README con primeros pasos, capturas y tabla de privacidad
 - A6-08 (2026-11-23, commit a6406e2): banda de sesion caducada y sondeo detenido al recibir 401
+
+## Correcciones de la auditoria final (2026-11-23)
+- T-01 (2026-11-23, commit 836af4e): `#mcp-config` y `#metrics` con tabindex y aria-label (axe scrollable-region-focusable)
+- T-02 (2026-11-23, commit 8f017f6): el fixture D-02 retira sus backends falsos y cada test tiene su AGORA_CONFIG_DIR; la suite ya no depende del orden
+- T-03 (2026-11-23, commit 17ba874): el traductor por defecto es el primer chat local vivo de `scan()`; sin ninguno, `disponible: false` en lugar de apuntar a :8099
+- T-04 (2026-11-23, commit d96fe87 y ajuste 82b1d30): sin traductor, Decidir y el estado dicen "No hay traductor disponible. Elige uno en Modelos" con boton
+- T-05 (2026-11-23, commit 22b8c17): "Probar" escribe "Responde en N ms" o "No responde: motivo" en su tarjeta, actualiza latencia y hora, y avisa
+- T-06 (2026-11-23, commit 4c82b50 y ajuste 5153cd4): estado vacío de Modelos cuando no hay modelos reales, con boton de alta
+- T-07 (2026-11-23, commit 99c94a1 y ajuste aca849f): la vista la marca el hash de la URL; se abre en Decidir y se deja de leer `agora-vista`
+- T-08 (2026-11-23, commit d9e4f74): token `--r-pildora: 999px` en los 9 radios y eliminado el alias `--mono`
+
