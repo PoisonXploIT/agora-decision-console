@@ -1,5 +1,33 @@
 /* AGORA UI - decidir (fase 2: vista correspondiente) */
 
+/* R-04: la línea del traductor en Decidir, en lenguaje llano: nombre del backend
+   o del host, si está vivo y si es local o de nube. Sin URL completa ni "(auto)". */
+function nombreDelTraductor(cfg) {
+  if (cfg.backend) return cfg.backend;
+  try {
+    return new URL(cfg.base_url).hostname;
+  } catch (e) {
+    return "sin configurar";
+  }
+}
+
+function pintarTraductor(cfg, vivo) {
+  const info = $("ask-info");
+  if (!info) return;
+  const nombre = nombreDelTraductor(cfg);
+  const sitio = (cfg.privacidad || "local") === "nube" ? "nube" : "local";
+  info.textContent = `Traductor: ${nombre} · ${vivo ? "vivo" : "no accesible"} · ${sitio}`;
+  const cambio = document.createElement("button");
+  cambio.type = "button";
+  cambio.className = "ghost";
+  cambio.textContent = "Cambiar";
+  cambio.addEventListener("click", () => {
+    const tab = document.querySelector('button[data-vista="modelos"]');
+    if (tab) tab.click();
+  });
+  info.appendChild(cambio);
+}
+
 /* ------------------------------------------------ modos de Decidir (A4-02) */
 
 const MODOS = ["preguntar", "pack", "avanzado"];
@@ -234,8 +262,8 @@ async function preguntar() {
       $("traza").textContent = JSON.stringify(d.routing, null, 2);
     }
     const cb = d.compiled_by || {};
-    $("ask-info").textContent = `Compilada por ${cb.model || "(auto)"} en ${cb.url} (${cb.vivo ? "vivo" : "no accesible"}). ` +
-      "El modelo de decisión no inventa la pregunta: solo responde sobre los criterios dados.";
+    pintarTraductor({ backend: cb.backend, base_url: cb.url, privacidad: cb.privacidad }, cb.vivo);
+    $("ask-info").textContent += " — el modelo de decisión no inventa la pregunta: solo responde sobre los criterios dados.";
     $("salida-estado").textContent = "listo";
   } catch (e) {
     $("tarjetas").innerHTML = `<p class="err">error: ${esc(e.message)}</p>`;

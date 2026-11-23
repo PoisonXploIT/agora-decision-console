@@ -477,8 +477,8 @@ async function cargarChatConfig() {
   $("c-detected").textContent = d.vivo
     ? "traductor: vivo (" + (cfg.backend || cfg.base_url || "sin configurar") + ")"
     : "traductor: no accesible (" + (cfg.backend || cfg.base_url || "sin configurar") + ")";
-  $("ask-info").textContent = `Traductor: ${cfg.base_url} modelo ${cfg.model || "(auto)"}. ` +
-    "El LLM compila la pregunta y propone quién responde; el código valida la propuesta.";
+  /* R-04 (excepción declarada, 1 línea): la línea la pinta decidir.js. */
+  pintarTraductor(cfg, d.vivo);
 }
 
 async function guardarChat() {
