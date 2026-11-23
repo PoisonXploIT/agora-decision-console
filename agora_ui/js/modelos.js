@@ -63,8 +63,21 @@ function renderModelos() {
       demo,
     };
   });
-  if (!lista.length) {
-    cont.innerHTML = '<p class="muted">(sin modelos)</p>';
+  const reales = lista.filter((m) => !m.demo);
+  if (!reales.length) {
+    /* T-06: estado vacío de la vista. La demo no cuenta como modelo configurado. */
+    cont.innerHTML = "";
+    const texto = document.createElement("p");
+    texto.className = "vacio";
+    texto.textContent = "Todavía no hay modelos. Pulsa «Añadir modelo» para detectar "
+      + "uno en este equipo o conectar uno en la nube.";
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "primary";
+    boton.textContent = "Añadir modelo";
+    boton.addEventListener("click", () => addModelo());
+    cont.appendChild(texto);
+    cont.appendChild(boton);
     return;
   }
   const ahora = horaCorta(Math.floor(Date.now() / 1000));
