@@ -1,17 +1,14 @@
-"""Guardian de los textos de la interfaz (A0-03).
+"""Guardián de los textos de la interfaz (A0-03).
 
 Comprueba que la consola no usa flechas en texto visible, no escribe "pesta "
-sin letra, y no mete `style="` inline (la CSP lo prohibe desde A1-09).
+sin letra, y no mete `style="` inline (la CSP lo prohíbe desde A1-09).
 
-Está marcado xfail hasta la tarea A4-06, que arregla los textos: hoy debe fallar
-para dejar constancia de lo que hay que corregir.
+Desde la tarea A4-06 (tanda 5) el test pasa: se quitó el xfail.
 """
 from __future__ import annotations
 
 import re
 from pathlib import Path
-
-import pytest
 
 UI = Path(__file__).resolve().parent.parent / "agora_ui"
 FLECHA = re.compile(r"->|=>")
@@ -41,6 +38,5 @@ def _problemas() -> list[str]:
     return problemas
 
 
-@pytest.mark.xfail(strict=False, reason="se arregla en fase 4")
 def test_textos_de_la_ui_sin_flechas_ni_inline():
     assert not _problemas(), "\n".join(_problemas())
