@@ -222,21 +222,33 @@ async function guardarRoles() {
 const botonRoles = document.getElementById("r-save");
 if (botonRoles) botonRoles.addEventListener("click", guardarRoles);
 
+/* T-05: el resultado de "Probar" se queda en la tarjeta y además avisa arriba. */
+function motivoCorto(texto) {
+  const t = String(texto || "").replace(/\s+/g, " ").trim();
+  return t.length > 120 ? t.slice(0, 117) + "..." : t;
+}
+
 async function probarBackend(name) {
   const msg = document.querySelector(`[data-test-msg="${name}"]`);
   if (msg) msg.textContent = "probando...";
+  const ahora = horaCorta(Math.floor(Date.now() / 1000));
   try {
     const d = await jsonFetch(`/v1/backends/${encodeURIComponent(name)}/test`, { method: "POST" });
     if (msg) msg.textContent = d.ok
-      ? `vivo (${d.latency_ms} ms, modelo ${d.model})`
-      : `NO: ${d.error}`;
-    if (d.ok) PRUEBAS[name] = { lat: d.latency_ms, hora: horaCorta(Math.floor(Date.now() / 1000)) };
+      ? `Responde en ${d.latency_ms} ms`
+      : `No responde: ${motivoCorto(d.error)}`;
+    if (d.ok) PRUEBAS[name] = { lat: d.latency_ms, hora: ahora };
     const lat = document.querySelector(`[data-latencia="${name}"]`);
     if (lat && d.ok) lat.textContent = d.latency_ms + " ms";
     const hora = document.querySelector(`[data-hora="${name}"]`);
-    if (hora) hora.textContent = PRUEBAS[name].hora;
+    if (hora) hora.textContent = ahora;
+    aviso(d.ok ? `${name}: responde en ${d.latency_ms} ms` : `${name}: no responde`,
+          d.ok ? "ok" : "err");
   } catch (e) {
-    if (msg) msg.textContent = "error: " + e.message;
+    if (msg) msg.textContent = `No responde: ${motivoCorto(e.message)}`;
+    const hora = document.querySelector(`[data-hora="${name}"]`);
+    if (hora) hora.textContent = ahora;
+    aviso(`${name}: no responde`, "err");
   }
 }
 
