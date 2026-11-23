@@ -130,7 +130,7 @@ async function replayRun(id) {
 }
 
 async function borrarRun(id) {
-  const ok = await confirmAction("Borrar decision", "Se elimina esta entrada del historial en memoria. No afecta a los modelos.");
+  const ok = await confirmAction("Borrar decisión", "Se elimina esta entrada del historial en memoria. No afecta a los modelos.");
   if (!ok) return;
   try {
     await jsonFetch(`/v1/runs/${encodeURIComponent(id)}`, { method: "DELETE" });
