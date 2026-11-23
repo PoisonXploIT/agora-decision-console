@@ -346,6 +346,16 @@ pre { max-width: 100%; overflow: auto; }
   .fila input, .fila select { width: 100%; }
   .fila-prob { grid-template-columns: minmax(84px, 40%) 1fr 48px; }
   .modelo { flex-wrap: wrap; }
+
+  /* A6-03: responsive de las vistas nuevas (modos, tarjetas, historial, dialogos) */
+  .segmentado { width: 100%; }
+  .segmentado .pestana { flex: 1; }
+  /* el historial se desplaza dentro de su propia caja en vez de ensanchar la pagina.
+     El 560px es literal: no existe token de ancho minimo (anotado para Claude). */
+  .tabla-wrap { overflow-x: auto; }
+  .tabla { min-width: 560px; }
+  .dialogo { width: 100%; max-width: none; margin: var(--e-3); }
+  #avisos { left: var(--e-3); right: var(--e-3); bottom: var(--e-3); max-width: none; }
 }
 
 /* ------------------------------------------------------------ P2: tabla y registro */
