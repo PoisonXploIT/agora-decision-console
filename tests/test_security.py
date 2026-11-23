@@ -9,13 +9,47 @@ from fastapi.testclient import TestClient
 
 from agora_adapters import chat
 from agora_core.schemas import Question
-from agora_serve import questions, security
+from agora_serve import questions, security, store
 from agora_serve.app import create_app
 
 
 @pytest.fixture()
 def client() -> TestClient:
     return TestClient(create_app())
+
+
+@pytest.fixture()
+def chat_local(client, monkeypatch):
+    """D-02: un chat local falso registrado, y retirado al terminar.
+
+    La limpieza no es opcional (T-02): los backends se persisten en
+    AGORA_CONFIG_DIR y, si quedan, el siguiente test los carga y sale a la red
+    contra un puerto muerto. Sin ella, la suite dependia del orden.
+    """
+    class _ChatLocalFalso(chat.ChatAdapter):
+        def _post(self, messages):
+            return '{"probabilities": [0.6, 0.4]}'
+
+    monkeypatch.setattr(chat, "ChatAdapter", _ChatLocalFalso)
+    monkeypatch.setenv("AGORA_ALLOWED_API_HOSTS", "openrouter.ai")
+    fichas = {}
+    for nombre, base in (("chat-local-falso", "http://127.0.0.1:9997"),
+                         ("chat-remoto", "https://openrouter.ai/api/v1")):
+        r = client.post("/backends", json={"name": nombre, "kind": "chat",
+                                           "base_url": base})
+        assert r.status_code == 200
+        fichas[nombre] = r.json()["backend"]
+    try:
+        yield fichas
+    finally:
+        for nombre in fichas:
+            assert client.delete(f"/backends/{nombre}").status_code == 200
+        # nada de estos dos sobrevive al test: ni en el registro ni en el fichero
+        vivos = [b["name"] for b in client.get("/backends").json()["backends"]]
+        persistidos = [b["name"] for b in store.load()]
+        for nombre in fichas:
+            assert nombre not in vivos
+            assert nombre not in persistidos
 
 
 class TestBackendUrlPolicy:
@@ -248,40 +282,20 @@ class TestReglaUnicaDeNube:
 class TestChatLocalCuentaPorDefecto:
     """D-02: un chat local es un decisor valido; un chat remoto queda fuera por nube."""
 
-    def test_pack_sin_backends_usa_el_chat_local_y_no_el_remoto(self, client, monkeypatch):
-        class _ChatLocalFalso(chat.ChatAdapter):
-            def _post(self, messages):
-                return '{"probabilities": [0.6, 0.4]}'
-
-        monkeypatch.setattr(chat, "ChatAdapter", _ChatLocalFalso)
-        monkeypatch.setenv("AGORA_ALLOWED_API_HOSTS", "openrouter.ai")
-        r_local = client.post("/backends", json={"name": "chat-local-falso", "kind": "chat",
-                                                 "base_url": "http://127.0.0.1:9997"})
-        assert r_local.status_code == 200
-        assert r_local.json()["backend"]["privacy"] == "local"
-        r_remoto = client.post("/backends", json={"name": "chat-remoto", "kind": "chat",
-                                                  "base_url": "https://openrouter.ai/api/v1"})
-        assert r_remoto.status_code == 200
-        assert r_remoto.json()["backend"]["privacy"] == "cloud"
+    def test_pack_sin_backends_usa_el_chat_local_y_no_el_remoto(self, client, chat_local):
+        assert chat_local["chat-local-falso"]["privacy"] == "local"
+        assert chat_local["chat-remoto"]["privacy"] == "cloud"
         r = client.post("/v1/decide/pack", json={"pack": _PACK, "state": {"x": 1}})
         assert r.status_code == 200
         usados = r.json()["backends"]
         assert "chat-local-falso" in usados, "D-02: un chat local debe contar por defecto"
         assert "chat-remoto" not in usados, "un chat remoto es nube: no entra por defecto"
 
-    def test_decide_puede_usar_un_chat_local_sin_backends_explicitos(self, client, monkeypatch):
+    def test_decide_puede_usar_un_chat_local_sin_backends_explicitos(self, client, chat_local):
         """D-02: `compare` sin backends incluye el chat local registrado."""
-        class _ChatLocalFalso(chat.ChatAdapter):
-            def _post(self, messages):
-                return '{"probabilities": [0.5, 0.5]}'
-
-        monkeypatch.setattr(chat, "ChatAdapter", _ChatLocalFalso)
-        r = client.post("/backends", json={"name": "chat-local-2", "kind": "chat",
-                                           "base_url": "http://127.0.0.1:9996"})
-        assert r.status_code == 200
         r = client.post("/v1/decide/compare", json={"question": _pregunta, "state": {"x": 1}})
         assert r.status_code == 200
-        assert "chat-local-2" in r.json()["results"]
+        assert "chat-local-falso" in r.json()["results"]
 
 
 class TestClaveDeChatDesdeEntorno:
