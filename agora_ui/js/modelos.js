@@ -64,24 +64,13 @@ function renderModelos() {
     };
   });
   const reales = lista.filter((m) => !m.demo);
-  if (!reales.length) {
-    /* T-06: estado vacío de la vista. La demo no cuenta como modelo configurado. */
-    cont.innerHTML = "";
-    const texto = document.createElement("p");
-    texto.className = "vacio";
-    texto.textContent = "Todavía no hay modelos. Pulsa «Añadir modelo» para detectar "
-      + "uno en este equipo o conectar uno en la nube.";
-    const boton = document.createElement("button");
-    boton.type = "button";
-    boton.className = "primary";
-    boton.textContent = "Añadir modelo";
-    boton.addEventListener("click", () => abrirAltaModelo());
-    cont.appendChild(texto);
-    cont.appendChild(boton);
-    return;
-  }
   const ahora = horaCorta(Math.floor(Date.now() / 1000));
-  cont.innerHTML = lista.map((m) => {
+  /* T-06 y U-01: la demo no cuenta como modelo configurado, pero el aviso de estado
+     vacío va arriba y las tarjetas (demo incluida) siguen debajo, no se borran. */
+  const aviso = reales.length ? ""
+    : `<p class="vacio">Todavía no hay modelos. Pulsa «Añadir modelo» para detectar uno en este equipo o conectar uno en la nube.</p>
+      <button class="primary" type="button" data-alta-modelo>Añadir modelo</button>`;
+  cont.innerHTML = aviso + lista.map((m) => {
     const estado = m.up === true ? "vivo" : m.up === false ? "parado"
       : m.lanzador === "no_encontrado" ? "no instalado" : "sin comprobar";
     let acc = `<button class="ghost" type="button" data-test="${esc(m.name)}">Probar</button>`;
@@ -113,6 +102,8 @@ function renderModelos() {
   }).join("");
   cont.querySelectorAll("[data-quitar]").forEach((btn) =>
     btn.addEventListener("click", () => delModelo(btn.getAttribute("data-quitar"))));
+  const btnAlta = cont.querySelector("[data-alta-modelo]");
+  if (btnAlta) btnAlta.addEventListener("click", () => abrirAltaModelo());
   cont.querySelectorAll("[data-test]").forEach((btn) =>
     btn.addEventListener("click", () => probarBackend(btn.getAttribute("data-test"))));
   cont.querySelectorAll("[data-start]").forEach((btn) =>
@@ -492,7 +483,7 @@ async function cargarChatConfig() {
   const cfg = d.config || {};
   CHAT_BACKEND = cfg.backend || "";
   $("c-url").value = cfg.base_url || "";
-  $("c-timeout").value = cfg.timeout || 180;
+  $("c-timeout").value = cfg.timeout || 60;
   const models = d.models || [];
   $("c-model").innerHTML = (models.length ? models : [cfg.model || "(auto)"])
     .map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
@@ -517,7 +508,7 @@ async function guardarChat() {
       body: JSON.stringify({
         base_url: url,
         model: $("c-model").value === "(auto)" ? null : $("c-model").value,
-        timeout: Number($("c-timeout").value) || 180,
+        timeout: Number($("c-timeout").value) || 60,
       }),
     });
     $("c-msg").textContent = "";
