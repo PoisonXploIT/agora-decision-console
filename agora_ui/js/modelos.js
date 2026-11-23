@@ -199,7 +199,7 @@ function setDecisor(name) {
     localStorage.setItem("agora-backend", name);
   } catch (e) { /* almacenamiento bloqueado */ }
   const sel = $("backend");
-  if (sel && sel.options.some((o) => o.value === name)) sel.value = name;
+  if (sel && [...sel.options].some((o) => o.value === name)) sel.value = name;
   const selD = $("r-decisor");
   if (selD) selD.value = name;
   ROLES_BASE.decisor = name;
