@@ -77,6 +77,21 @@ function renderPreguntas(pack) {
     .join("");
 }
 
+/* A4-08: Ctrl+Enter (o Cmd+Enter) lanza la acción primaria del modo visible. */
+document.addEventListener("keydown", (ev) => {
+  if (!(ev.ctrlKey || ev.metaKey) || ev.key !== "Enter") return;
+  const campo = ev.target;
+  if (!campo || campo.tagName !== "TEXTAREA") return;
+  const vista = document.getElementById("vista-decidir");
+  if (!vista || !vista.contains(campo)) return;
+  ev.preventDefault();
+  const modo = modoActual();
+  if (modo === "preguntar") preguntar();
+  else if (modo === "pack") decidir();
+  else if (document.getElementById("usar-manual").checked) decidir();
+  else generarPregunta();
+});
+
 /* ---------------------------------------------------- pregunta desde texto */
 
 async function generarPregunta() {
