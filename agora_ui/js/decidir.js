@@ -144,7 +144,8 @@ async function generarEstado() {
     });
     const json = JSON.stringify(d.state, null, 2);
     $("estado").value = json;
-    $("estado-msg").textContent = `estado generado con ${Object.keys(d.state).length} claves: ${json}`;
+    $("estado-msg").textContent = `${Object.keys(d.state).length} claves en el estado`;
+    aviso("Estado generado desde la descripción", "ok");
   } catch (e) {
     $("estado-msg").textContent = "error: " + e.message;
   }
@@ -162,7 +163,8 @@ function copiarEstado() {
     const json = JSON.stringify(d.state, null, 2);
     $("estado").value = json;
     navigator.clipboard && navigator.clipboard.writeText(json);
-    $("estado-msg").textContent = "copiado al cuadro Estado y al portapapeles";
+    $("estado-msg").textContent = "";
+    aviso("Copiado al cuadro Estado y al portapapeles", "ok");
   }).catch((e) => { $("estado-msg").textContent = "error: " + e.message; });
 }
 
