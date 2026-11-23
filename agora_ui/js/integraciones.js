@@ -10,7 +10,7 @@ function botonCopiarMCP() {
   btn.id = "mcp-copy";
   btn.className = "ghost";
   btn.textContent = "Copiar";
-  btn.title = "Copiar la configuracion MCP al portapapeles";
+  btn.title = "Copiar la configuración MCP al portapapeles";
   const aviso = document.createElement("span");
   aviso.className = "muted";
   aviso.setAttribute("role", "status");
@@ -53,7 +53,7 @@ async function cargarIntegraciones() {
       td.colSpan = 4;
       td.className = "muted";
       td.textContent = "Sin sinks configurados. " +
-        "Crea integrations.json en la carpeta de configuracion; ";
+        "Crea integrations.json en la carpeta de configuración; ";
       const enlace = document.createElement("a");
       enlace.href = "https://github.com/PoisonXploIT/agora-decision-console/blob/main/integrations/README.md";
       enlace.textContent = "documentación de integraciones";
