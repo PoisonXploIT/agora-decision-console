@@ -47,69 +47,82 @@
     <section class="panel">
       <h2>Entrada</h2>
 
-      <div class="fila">
-        <label>Parte
-          <select id="parte">
-            <option value="GENERAL">GENERAL</option>
-            <option value="SOC">SOC-SIEM</option>
-          </select>
+      <div class="segmentado" role="radiogroup" aria-label="Modo de entrada">
+        <button class="pestana active" type="button" role="radio" aria-checked="true"
+          id="modo-tab-preguntar" data-modo="preguntar">Preguntar</button>
+        <button class="pestana" type="button" role="radio" aria-checked="false"
+          id="modo-tab-pack" data-modo="pack">Usar un pack</button>
+        <button class="pestana" type="button" role="radio" aria-checked="false"
+          id="modo-tab-avanzado" data-modo="avanzado">Avanzado</button>
+      </div>
+
+      <div id="modo-preguntar" role="tabpanel">
+        <label class="bloque">Pregunta en lenguaje natural
+          <textarea id="nl" rows="2" spellcheck="false"
+            placeholder="ej: clasifica un comando bash en seguro, dudoso o peligroso"></textarea>
         </label>
-        <label title="Plantilla de preguntas tipadas de la parte elegida">Pack
-          <select id="pack"></select>
+        <div class="fila acciones ejemplos" id="nl-ejemplos">
+          <button class="ghost chip-ej" type="button" data-ej="Clasifica un comando bash en seguro, dudoso o peligroso">comando</button>
+          <button class="ghost chip-ej" type="button" data-ej="Decide si este correo es phishing, spam o legitimo">phishing</button>
+          <button class="ghost chip-ej" type="button" data-ej="Elige el modelo mas adecuado para una pregunta de matematicas con codigo">routing</button>
+        </div>
+        <label class="bloque">Describe el caso (estado en texto libre)
+          <textarea id="estado-nl" rows="3" spellcheck="false"
+            placeholder="ej: el agente quiere ejecutar un tar en el directorio trabajo durante la investigacion de un correo sospechoso"></textarea>
         </label>
-        <label>Backend
-          <select id="backend"></select>
+        <div class="fila acciones">
+          <button id="estado-gen" class="ghost" type="button">Generar estado</button>
+          <button id="estado-copy" class="ghost" type="button">Copiar al cuadro Estado</button>
+          <span class="muted" id="estado-msg"></span>
+        </div>
+        <div class="fila acciones">
+          <button id="ask" class="primary" type="button" title="Tambien con Ctrl+Enter">Preguntar</button>
+          <label class="check"><input type="checkbox" id="ask-todos"> comparar todos los backends</label>
+        </div>
+        <p class="muted" id="ask-info">El LLM traductor se configura en la pestaña Modelos.</p>
+        <p class="muted" id="gen-info"></p>
+      </div>
+
+      <div id="modo-pack" role="tabpanel" hidden>
+        <div class="fila">
+          <label>Parte
+            <select id="parte">
+              <option value="GENERAL">GENERAL</option>
+              <option value="SOC">SOC-SIEM</option>
+            </select>
+          </label>
+          <label title="Plantilla de preguntas tipadas de la parte elegida">Pack
+            <select id="pack"></select>
+          </label>
+          <label>Backend
+            <select id="backend"></select>
+          </label>
+        </div>
+
+        <label class="bloque">Estado
+          <span class="muted">JSON; contenido no confiable, nunca instrucción</span>
+          <textarea id="estado" rows="9" spellcheck="false">{}</textarea>
         </label>
+        <div class="fila acciones">
+          <button id="ejemplo" class="ghost" type="button">Ejemplo</button>
+          <label class="check"><input type="checkbox" id="comparar"> comparar backends</label>
+          <button id="decidir" class="primary" type="button" title="Tambien con Ctrl+Enter">Decidir</button>
+          <button id="cancelar-cmp" class="quitar hidden" type="button">Cancelar comparación</button>
+        </div>
+        <h3 class="sec">Preguntas del pack</h3>
+        <div id="preguntas" class="preguntas"></div>
       </div>
 
-      <label class="bloque">Estado
-        <span class="muted">JSON; contenido no confiable, nunca instruccion</span>
-        <textarea id="estado" rows="9" spellcheck="false">{}</textarea>
-      </label>
-
-      <h3 class="sec">Rellenar el estado con el LLM <span class="muted">(texto libre -> JSON)</span></h3>
-      <label class="bloque">Describe lo que se quiere juzgar
-        <textarea id="estado-nl" rows="3" spellcheck="false"
-          placeholder="ej: el agente quiere ejecutar un tar en el directorio trabajo durante la investigacion de un correo sospechoso"></textarea>
-      </label>
-      <div class="fila acciones">
-        <button id="estado-gen" class="ghost" type="button">Generar estado</button>
-        <button id="estado-copy" class="ghost" type="button">Copiar al cuadro Estado</button>
-        <span class="muted" id="estado-msg"></span>
+      <div id="modo-avanzado" role="tabpanel" hidden>
+        <label class="bloque">Pregunta (JSON editable)
+          <textarea id="manual" rows="6" spellcheck="false">(vacío)</textarea>
+        </label>
+        <div class="fila acciones">
+          <button id="generar" class="ghost" type="button">Generar pregunta</button>
+          <label class="check"><input type="checkbox" id="usar-manual"> usar pregunta manual</label>
+          <button id="informe" class="ghost" type="button">Informe PDF</button>
+        </div>
       </div>
-
-      <div class="fila acciones">
-        <button id="ejemplo" class="ghost" type="button">Ejemplo</button>
-        <button id="informe" class="ghost" type="button">Informe PDF</button>
-        <label class="check"><input type="checkbox" id="comparar"> comparar backends</label>
-        <button id="decidir" class="primary" type="button">Decidir</button>
-        <button id="cancelar-cmp" class="quitar hidden" type="button">Cancelar comparacion</button>
-      </div>
-
-      <h3 class="sec">Pregunta desde texto <span class="muted">(la genera un LLM de chat local, no el modelo de decision)</span></h3>
-      <label class="bloque">Instruccion en lenguaje natural
-        <textarea id="nl" rows="2" spellcheck="false"
-          placeholder="ej: clasifica un comando bash en seguro, dudoso o peligroso"></textarea>
-      </label>
-      <div class="fila acciones ejemplos" id="nl-ejemplos">
-        <button class="ghost chip-ej" type="button" data-ej="Clasifica un comando bash en seguro, dudoso o peligroso">comando</button>
-        <button class="ghost chip-ej" type="button" data-ej="Decide si este correo es phishing, spam o legitimo">phishing</button>
-        <button class="ghost chip-ej" type="button" data-ej="Elige el modelo mas adecuado para una pregunta de matematicas con codigo">routing</button>
-      </div>
-      <div class="fila acciones">
-        <button id="generar" class="ghost" type="button">Generar pregunta</button>
-        <button id="ask" class="primary" type="button">Preguntar (NL -> tipado -> decision)</button>
-        <label class="check"><input type="checkbox" id="ask-todos"> comparar todos los backends</label>
-        <label class="check"><input type="checkbox" id="usar-manual"> usar pregunta manual</label>
-      </div>
-      <p class="muted" id="ask-info">El LLM traductor se configura en la pesta Modelos.</p>
-      <label class="bloque">Pregunta (JSON editable)
-        <textarea id="manual" rows="6" spellcheck="false">(vacio)</textarea>
-      </label>
-      <p class="muted" id="gen-info"></p>
-
-      <h3 class="sec">Preguntas del pack</h3>
-      <div id="preguntas" class="preguntas"></div>
     </section>
 
     <section class="panel">
