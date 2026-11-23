@@ -22,6 +22,23 @@ let BACKENDS = [];
 
 let CATALOG = [];
 
+/* A6-01 (excepcion declarada, 11 lineas en app.js): el pie lleva la version
+   leida de /health y el estado de privacidad de esta sesion. */
+async function initPie() {
+  const ver = $("pie-version");
+  const priv = $("pie-privacidad");
+  if (!ver || !priv) return;
+  try {
+    const h = await jsonFetch("/health");
+    ver.textContent = "AGORA " + (h.version || "0.0.0-dev");
+  } catch (e) {
+    ver.textContent = "AGORA";
+  }
+  priv.textContent = sessionStorage.getItem("agora-nube-ok") === "1"
+    ? "Nube habilitada en esta sesión"
+    : "Modo local";
+}
+
 function initTabs() {
   const tabs = [...document.querySelectorAll(".tab")];
   const show = (vista) => {
@@ -136,4 +153,5 @@ document.addEventListener("DOMContentLoaded", () => {
   cargarChatConfig().catch((e) => { $("c-msg").textContent = "error: " + e.message; });
   cargarIntegraciones();
   initPolling();
+  initPie();
 });
