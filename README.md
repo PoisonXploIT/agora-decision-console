@@ -10,6 +10,38 @@ consola con dos partes: **GENERAL** y **SOC/SIEM**.
 Sin nube obligatoria y sin claves para lo local: todo corre contra servidores
 en tu máquina. El backend cloud es opcional y solo se usa si lo configuras.
 
+## Primeros pasos (2 minutos)
+
+1. Arrancar el servicio: `agora serve` (escucha solo en `127.0.0.1:8800`).
+2. Abrir `http://127.0.0.1:8800/ui`.
+3. En la pestaña **Modelos**, pulsar **Detectar**: aparecen los servidores LLM
+   locales (llama.cpp, Ollama, LM Studio, los de Piloop). Un clic en **Añadir**
+   los registra. Para un modelo de nube, elegir el preset y autorizar el host.
+4. En **Decidir**, escoger un pack, pegar el estado del caso y pulsar **Decidir**
+   (también con `Ctrl+Enter`). Cada tarjeta muestra el veredicto destacado, su
+   porcentaje y la confianza: clara, media o ajustada. Si el backend es el
+   simulador, la tarjeta va marcada como *demo*.
+5. Comparar: la casilla *comparar backends* manda la misma pregunta a varios
+   modelos y escribe encima de las columnas si coinciden.
+6. Ver el resultado guardado en **Historial**: filtro por backend, búsqueda de
+   texto y páginas de 50.
+
+![Decidir, tema oscuro](docs/capturas/decidir-oscuro.png)
+![Decidir, tema claro](docs/capturas/decidir-claro.png)
+![Modelos, tema oscuro](docs/capturas/modelos-oscuro.png)
+![Modelos, tema claro](docs/capturas/modelos-claro.png)
+
+## Qué sale del equipo y qué no
+
+| Dato | Qué pasa |
+| --- | --- |
+| Estado y preguntas | No salen del equipo mientras el backend elegido sea local (mock, LAYA o un chat local) |
+| Claves de nube | Se leen de variables de entorno del usuario; nunca se envían a un host no autorizado |
+| Hosts de nube | Hay que autorizarlos explícitamente en la consola; queda registro en `audit.log` |
+| Historial, logs y auditoría | Se quedan en `AGORA_CONFIG_DIR` (`~/.agora` por defecto) |
+| Informe PDF | Se genera en el equipo; no se sube a ningún sitio |
+| Telemetría | Ninguna: no hay analítica ni llamadas externas salvo los backends que tú configures |
+
 ## El contrato en una línea
 
 Una pregunta es un juicio atómico. Sus `criteria` son **POSICIONALES**: el orden
