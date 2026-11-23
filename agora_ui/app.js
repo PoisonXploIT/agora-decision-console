@@ -39,8 +39,24 @@ async function initPie() {
     : "Modo local";
 }
 
+/* T-07: la vista la marca la URL. Sin hash se abre siempre Decidir; al cambiar
+   de pestaña se escribe el hash con replaceState. Ya no se lee agora-vista de
+   localStorage: esa era la causa de que /ui/ arrancara en la última vista usada. */
+const VISTAS = ["decidir", "modelos", "historial", "integraciones"];
+
+function vistaDeUrl() {
+  const h = (location.hash || "").replace(/^#/, "").trim().toLowerCase();
+  return VISTAS.includes(h) ? h : "decidir";
+}
+
+function irAVista(vista) {
+  if (!VISTAS.includes(vista)) vista = "decidir";
+  const tab = document.querySelector(`.tab[data-vista="${vista}"]`);
+  if (tab) tab.click();
+}
+
 function initTabs() {
-  const tabs = [...document.querySelectorAll(".tab")];
+  const tabs = [...document.querySelectorAll(".tab[data-vista]")];
   const show = (vista) => {
     document.querySelectorAll(".vista").forEach((v) => {
       v.classList.toggle("hidden", v.id !== "vista-" + vista);
@@ -50,14 +66,12 @@ function initTabs() {
       t.classList.toggle("active", on);
       t.setAttribute("aria-selected", on ? "true" : "false");
     });
+    try { history.replaceState(null, "", "#" + vista); } catch (e) { /* sandbox sin history */ }
     if (vista === "historial") cargarHistorial(true);
     if (vista === "integraciones") cargarIntegraciones();
-    try { localStorage.setItem("agora-vista", vista); } catch (e) { /* privado */ }
   };
   tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.vista)));
-  let guardada = "decidir";
-  try { guardada = localStorage.getItem("agora-vista") || "decidir"; } catch (e) { /* privado */ }
-  show(guardada === "modelos" ? "modelos" : "decidir");
+  show(vistaDeUrl());
 }
 
 let intervaloEstado = null;
