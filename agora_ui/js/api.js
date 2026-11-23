@@ -44,7 +44,7 @@ async function jsonFetch(url, opts) {
       detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail ?? j);
     } catch (e) { /* texto plano */ }
     if (detail.includes("nube")) {
-      const ok = await confirmAction("El estado se enviara a la nube", detail + ". ¿Continuar?");
+      const ok = await confirmAction("El estado se enviará a la nube", detail + ". ¿Continuar?");
       if (ok) {
         sessionStorage.setItem("agora-nube-ok", "1");
         return jsonFetch(url, {
