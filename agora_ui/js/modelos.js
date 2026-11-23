@@ -75,7 +75,7 @@ function renderModelos() {
     boton.type = "button";
     boton.className = "primary";
     boton.textContent = "Añadir modelo";
-    boton.addEventListener("click", () => addModelo());
+    boton.addEventListener("click", () => abrirAltaModelo());
     cont.appendChild(texto);
     cont.appendChild(boton);
     return;
